@@ -17,7 +17,7 @@ describe('SettingsNav', () => {
     )
 
     NAV_ITEMS.forEach((item) => {
-      expect(screen.getByText(i18n.t(item.labelKey))).toBeInTheDocument()
+      expect(screen.getByText(i18n.t(`settings.nav.${item.id}`))).toBeInTheDocument()
     })
     expect(screen.getByText('亚太服')).toBeInTheDocument()
     expect(screen.getByText('已连接')).toBeInTheDocument()
@@ -55,6 +55,6 @@ describe('SettingsNav', () => {
     screen
       .getAllByRole('button')
       .forEach((button) => expect(button).not.toHaveAttribute('aria-current'))
-    expect(document.querySelectorAll('.lucide-chevron-right')).toHaveLength(NAV_ITEMS.length - 1)
+    expect(screen.getAllByRole('button')).toHaveLength(NAV_ITEMS.length - 1)
   })
 })

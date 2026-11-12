@@ -1,4 +1,4 @@
-export type LegacyStorageEvent = 'conflict' | 'failed'
+type LegacyStorageEvent = 'conflict' | 'failed'
 
 type LegacyStorageEventListener = (event: LegacyStorageEvent) => void
 

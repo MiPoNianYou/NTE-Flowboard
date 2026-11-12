@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TagEditor } from '../../../src/components/ChecklistItemRow/TagEditor'
+import { renderWithTheme } from '../../renderWithTheme'
 
 vi.mock('../../../src/utils/tagColors', () => ({
   getTagColors: vi.fn(() => ({ text: '#EF4444', backgroundColor: '#ef444424' })),
@@ -8,7 +9,7 @@ vi.mock('../../../src/utils/tagColors', () => ({
 
 describe('TagEditor', () => {
   it('labels each remove button with its tag name', () => {
-    render(
+    renderWithTheme(
       <TagEditor
         tags={['地图', '大亨']}
         onChange={vi.fn()}
@@ -24,7 +25,7 @@ describe('TagEditor', () => {
 
   it('does not add a sixth tag through the inline editor', () => {
     const onChange = vi.fn()
-    render(
+    renderWithTheme(
       <TagEditor
         tags={['一', '二', '三', '四', '五']}
         onChange={onChange}

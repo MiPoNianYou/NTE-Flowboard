@@ -16,11 +16,6 @@ export function applyChecklistTransition(
   switch (transition.kind) {
     case 'add-item':
       return addItem(data, transition.cycle, transition.item)
-    case 'toggle-item':
-      return updateItem(data, transition.cycle, transition.id, (item) => ({
-        ...item,
-        isCompleted: !item.isCompleted,
-      }))
     case 'set-item-completed':
       return updateItem(data, transition.cycle, transition.id, (item) => {
         if (item.isCompleted === transition.isCompleted) return item

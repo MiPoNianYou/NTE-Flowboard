@@ -495,7 +495,10 @@ export function createChecklistController({
         operationVersion = Math.max(operationVersion, restoredMax + current.length)
       },
     },
-    updateSettings: (partial) => apply({ kind: 'update-settings', partial }),
+    updateSettings: (partial) => {
+      apply({ kind: 'update-settings', partial })
+      if (partial.serverRegion) apply({ kind: 'apply-due-resets', now: now() })
+    },
     updateUiPreferences: (partial) => apply({ kind: 'update-ui-preferences', partial }),
     toggleItem: (tab, id) => {
       const item = data[tab].find((candidate) => candidate.id === id)

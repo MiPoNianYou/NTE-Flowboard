@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
+import { useTheme } from '../../context/ThemeContext'
 import { TAG_PILL_BASE_CLASS } from '../TagPill'
 import { FADE_IN, FADE_OUT } from '../../utils/motion'
 import { cn } from '../../utils/cn'
@@ -26,7 +27,6 @@ interface TagEditorProps {
   tags: string[]
   onChange: (tags: string[]) => void
   isEditing: boolean
-  suppressMountAnimation?: boolean
   addRequest: number
   onAddRequestHandled: () => void
   onEditStateChange?: (isBusy: boolean) => void
@@ -36,23 +36,21 @@ export function TagEditor({
   tags,
   onChange,
   isEditing,
-  suppressMountAnimation: _suppressMountAnimation,
   addRequest,
   onAddRequestHandled,
   onEditStateChange,
 }: TagEditorProps) {
   const { t } = useTranslation()
+  const { effectiveTheme } = useTheme()
   const [mode, setMode] = useState<TagMode>({ kind: 'idle' })
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const measureRef = useRef<HTMLSpanElement>(null)
-  const skipNextSyncRef = useRef(false)
 
   useEffect(() => {
     if (!isEditing) {
       setMode({ kind: 'idle' })
       setError(null)
-      skipNextSyncRef.current = false
     }
   }, [isEditing])
 
@@ -99,7 +97,6 @@ export function TagEditor({
   const cancel = useCallback(() => {
     setMode({ kind: 'idle' })
     setError(null)
-    skipNextSyncRef.current = false
   }, [])
 
   const commitNew = useCallback(() => {
@@ -164,7 +161,7 @@ export function TagEditor({
       <div className="flex flex-wrap gap-1 lg:gap-1 shrink-0 items-center">
         <AnimatePresence mode="popLayout">
           {tags.map((tag, index) => {
-            const colors = getTagColors(tag)
+            const colors = getTagColors(tag, effectiveTheme)
 
             return (
               <motion.span

@@ -18,6 +18,4 @@ export const UI = {
 
 import type { TabType } from '../types'
 
-export const RESET_HOUR = 5
-
 export const TAB_ORDER: Record<TabType, number> = { daily: 0, weekly: 1, monthly: 2 }

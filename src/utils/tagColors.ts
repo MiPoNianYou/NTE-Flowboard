@@ -4,6 +4,7 @@ import labPlugin from 'colord/plugins/lab'
 import { TAG_HEX } from './colors'
 import { migrateLegacyStorageValue } from './legacyStorageMigration'
 import { reportLegacyStorageConflict, reportLegacyStorageFailure } from './legacyStorageEvents'
+import type { ThemePreference } from '../types'
 
 extend([a11yPlugin, labPlugin])
 
@@ -14,7 +15,7 @@ const MIN_DISTANCE = 8
 const MAX_DISTANCE = 18
 
 type StoredAssignment = { kind: 'palette'; index: number } | { kind: 'generated'; hex: string }
-type TagTheme = 'light' | 'dark'
+type TagTheme = ThemePreference
 
 const LIGHT_BACKGROUND = '#F4F6FB'
 const DARK_BACKGROUND = '#0D0D12'
@@ -140,12 +141,6 @@ function getNextAvailableColorIndex(map: Map<string, StoredAssignment>): number 
     if (!used.has(i)) return i
   }
   return null
-}
-
-function getCurrentTheme(): TagTheme {
-  if (typeof document === 'undefined') return 'light'
-  if (document.documentElement.dataset.theme === 'dark') return 'dark'
-  return 'light'
 }
 
 function getReadableText(hex: string, theme: TagTheme): string {
@@ -302,14 +297,17 @@ function allocateAssignment(tag: string, map: Map<string, StoredAssignment>): St
   return allocateGeneratedAssignment(tag, map)
 }
 
-export function getTagColors(tag: string): { text: string; backgroundColor: string } {
+export function getTagColors(
+  tag: string,
+  theme: TagTheme,
+): { text: string; backgroundColor: string } {
   const map = loadMap()
   if (!map.has(tag)) {
     const assignment = allocateAssignment(tag, map)
     map.set(tag, assignment)
     saveMap(map)
   }
-  return getAssignmentColors(map.get(tag)!, getCurrentTheme())
+  return getAssignmentColors(map.get(tag)!, theme)
 }
 
 export function cleanupRegistry(activeTags: string[]) {

@@ -17,20 +17,15 @@ import { Card } from '../base/Card'
 import { StatusMessage } from '../base/StatusMessage'
 import { ToggleSwitch } from '../base/ToggleSwitch'
 import { SettingRow } from './SettingRow'
-import { SettingsPage, type SettingsPageBaseProps } from './SettingsPage'
 
-interface SettingsNotificationsProps extends SettingsPageBaseProps {
+interface SettingsNotificationsProps {
   notification: NotificationSettingsProps
 }
 
 const LEAD_TIME_SEGMENTED_CONTROL =
   'grid w-full basis-full grid-cols-4 rounded-control border border-border bg-elevated p-0.5 mt-3'
 
-export function SettingsNotifications({
-  notification,
-  onBack,
-  isEmbedded,
-}: SettingsNotificationsProps) {
+export function SettingsNotifications({ notification }: SettingsNotificationsProps) {
   const { t } = useTranslation()
   const isEnabled = notification.status === 'enabled'
   const isBusy = notification.status === 'checking' || notification.status === 'enabling'
@@ -42,7 +37,7 @@ export function SettingsNotifications({
       : t('notifications.testDescription')
 
   return (
-    <SettingsPage title={t('settings.nav.notifications')} onBack={onBack} isEmbedded={isEmbedded}>
+    <>
       <div className="space-y-5">
         <section>
           <Card variant="surface" className="p-0 overflow-hidden divide-y divide-border">
@@ -206,6 +201,6 @@ export function SettingsNotifications({
           </Card>
         </section>
       </div>
-    </SettingsPage>
+    </>
   )
 }

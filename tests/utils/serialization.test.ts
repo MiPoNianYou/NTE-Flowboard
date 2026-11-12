@@ -88,6 +88,17 @@ describe('importData', () => {
     expect(result?.data).toEqual(exportedFixture)
   })
 
+  it('preserves item IDs when importing canonical checklist data', () => {
+    const input: ChecklistData = {
+      ...exportedFixture,
+      daily: [
+        { id: 'stable-id', text: 'Task', isCompleted: false, isHidden: false, order: 1, tags: [] },
+      ],
+    }
+
+    expect(importData(JSON.stringify(input))?.data).toEqual(input)
+  })
+
   it('rejects malformed JSON and invalid item shapes', () => {
     expect(importData('{')).toBeNull()
     for (const value of [null, 1, 'data', [], {}]) {

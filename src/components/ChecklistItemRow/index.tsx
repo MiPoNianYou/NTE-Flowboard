@@ -320,7 +320,6 @@ export const ChecklistItemRow = memo(function ChecklistItemRow({
                         tags={draftTags}
                         onChange={setDraftTags}
                         isEditing={isEditing}
-                        suppressMountAnimation={suppressMountAnimation}
                         addRequest={tagAddRequest}
                         onAddRequestHandled={() => setTagAddRequest(0)}
                         onEditStateChange={setIsTagEditorBusy}

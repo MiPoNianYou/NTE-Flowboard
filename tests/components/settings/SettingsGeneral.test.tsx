@@ -14,11 +14,11 @@ vi.mock('../../../src/context/SettingsContext', () => ({
 
 const mockUpdateSettings = vi.fn()
 
-function renderSettingsGeneral(props: React.ComponentProps<typeof SettingsGeneral>) {
+function renderSettingsGeneral() {
   return render(
     <LocalUiPreferencesProvider>
       <ThemeProvider>
-        <SettingsGeneral {...props} />
+        <SettingsGeneral />
       </ThemeProvider>
     </LocalUiPreferencesProvider>,
   )
@@ -26,13 +26,13 @@ function renderSettingsGeneral(props: React.ComponentProps<typeof SettingsGenera
 
 describe('SettingsGeneral', () => {
   it('should render setting labels', () => {
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
     expect(screen.getByText('完成任务自动置底')).toBeInTheDocument()
     expect(screen.getByText('删除二次确认')).toBeInTheDocument()
   })
 
   it('groups preferences and task behavior into continuous settings lists', () => {
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
 
     const preferences = screen.getByRole('heading', { name: '偏好设置' }).closest('section')
     const taskBehavior = screen.getByRole('heading', { name: '任务行为' }).closest('section')
@@ -51,33 +51,20 @@ describe('SettingsGeneral', () => {
 
   it('should call updateSettings when auto-move toggle clicked', () => {
     mockUpdateSettings.mockClear()
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
     fireEvent.click(screen.getByRole('switch', { name: '完成任务自动置底' }))
     expect(mockUpdateSettings).toHaveBeenCalledWith({ isAutoMoveEnabled: false })
   })
 
   it('should call updateSettings when confirm-delete toggle clicked', () => {
     mockUpdateSettings.mockClear()
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
     fireEvent.click(screen.getByRole('switch', { name: '删除二次确认' }))
     expect(mockUpdateSettings).toHaveBeenCalledWith({ shouldConfirmDelete: false })
   })
 
-  it('should not render back button when isEmbedded', () => {
-    renderSettingsGeneral({ isEmbedded: true })
-    expect(screen.queryByLabelText('返回')).not.toBeInTheDocument()
-  })
-
-  it('should render back button when not isEmbedded', () => {
-    const onBack = vi.fn()
-    renderSettingsGeneral({ onBack })
-
-    fireEvent.click(screen.getByRole('button', { name: '返回设置列表' }))
-    expect(onBack).toHaveBeenCalledOnce()
-  })
-
   it('switches the interface language and persists it locally', async () => {
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
 
     fireEvent.click(screen.getByRole('button', { name: '英文' }))
 
@@ -100,7 +87,7 @@ describe('SettingsGeneral', () => {
   })
 
   it('renders language choices as an ordered segmented control', () => {
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
 
     expect(screen.queryByRole('combobox', { name: '语言' })).not.toBeInTheDocument()
 
@@ -112,7 +99,7 @@ describe('SettingsGeneral', () => {
   })
 
   it('uses 24-hour time by default and persists a 12-hour selection', () => {
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
 
     const timeFormatGroup = screen.getByRole('group', { name: '时间格式' })
     expect(timeFormatGroup.querySelector('[aria-pressed="true"]')).toHaveTextContent('24 小时')
@@ -125,7 +112,7 @@ describe('SettingsGeneral', () => {
   })
 
   it('switches appearance locally with the agreed option order', () => {
-    renderSettingsGeneral({ isEmbedded: true })
+    renderSettingsGeneral()
 
     const themeGroup = screen.getByRole('group', { name: '外观' })
     const choices = Array.from(themeGroup.querySelectorAll('button'))

@@ -1,6 +1,6 @@
 import { adminClient, requireUser } from '../_shared/supabase.ts'
 import { jsonResponse, optionsResponse } from '../_shared/http.ts'
-import { getResetSchedule } from '../_shared/resetCalendar.ts'
+import { getResetSchedule } from '../../../src/utils/resetCalendar.ts'
 import type { Cycle, Locale, NotificationStats, Region } from '../_shared/types.ts'
 
 const CYCLES: Cycle[] = ['daily', 'weekly', 'monthly']

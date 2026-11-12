@@ -9,8 +9,6 @@ import {
   Undo2,
 } from 'lucide-react'
 import type { TabType } from '../../types'
-import type { SettingsPageBaseProps } from './SettingsPage'
-import { SettingsPage } from './SettingsPage'
 import { Card } from '../base/Card'
 import { Button } from '../base/Button'
 import { CollapsibleSection } from '../base/CollapsibleSection'
@@ -19,7 +17,7 @@ import { MS } from '../../utils/constants'
 import { useTranslation } from 'react-i18next'
 import type { RestoreDefaultsControls } from '../../utils/checklistRestoreBackup'
 
-interface SettingsDataProps extends SettingsPageBaseProps {
+interface SettingsDataProps {
   onManualReset: (tab: TabType) => void
   restoreDefaultsControls: RestoreDefaultsControls
   isCloudConfigured: boolean
@@ -84,8 +82,6 @@ export function SettingsData({
   isImportError,
   isImportSuccess,
   isExportSuccess,
-  onBack,
-  isEmbedded,
   mobile = false,
 }: SettingsDataProps) {
   const { onRestoreDefaults, onUndoRestoreDefaults, hasRestoreBackup, hasChangesSinceRestore } =
@@ -262,7 +258,7 @@ export function SettingsData({
   )
 
   return (
-    <SettingsPage title={t('settings.nav.data')} onBack={onBack} isEmbedded={isEmbedded}>
+    <>
       <div className={mobile ? 'space-y-5' : 'space-y-4'}>
         <Card variant="surface" className={mobile ? 'px-3 py-3 space-y-2' : 'px-4 py-3 space-y-3'}>
           {(['daily', 'weekly', 'monthly'] as TabType[]).map((tab) => {
@@ -380,6 +376,6 @@ export function SettingsData({
         </Card>
         {restoreDefaultsSection}
       </div>
-    </SettingsPage>
+    </>
   )
 }

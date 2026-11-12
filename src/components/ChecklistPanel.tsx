@@ -197,9 +197,7 @@ export function ChecklistPanel({
                   >
                     <AnimatePresence mode="popLayout">
                       {sortedItems.map((item) => {
-                        const animation = getItemAnimation(item.id, {
-                          targetTab: activeTab,
-                        })
+                        const animation = getItemAnimation(item.id)
                         return (
                           <motion.div
                             key={item.id}
@@ -213,7 +211,6 @@ export function ChecklistPanel({
                                   ? DRAG_LAYOUT
                                   : animation.transition
                             }
-                            onAnimationComplete={animation.onAnimationComplete}
                           >
                             <ChecklistItemRow
                               item={item}

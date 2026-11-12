@@ -25,7 +25,7 @@ describe('SettingsData', () => {
   })
 
   it('should render data management buttons', () => {
-    render(<SettingsData {...mockDataProps} isEmbedded />)
+    render(<SettingsData {...mockDataProps} />)
     expect(screen.getByText('重置每日进度')).toBeInTheDocument()
     expect(screen.getByText('重置每周进度')).toBeInTheDocument()
     expect(screen.getByText('重置每月进度')).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('SettingsData', () => {
   })
 
   it('should enter confirm state after first click, then call onManualReset on second click', () => {
-    render(<SettingsData {...mockDataProps} isEmbedded />)
+    render(<SettingsData {...mockDataProps} />)
     const dailyButton = screen.getByText('重置每日进度').closest('button')!
     fireEvent.click(dailyButton)
     expect(screen.getByText('确认清除所有每日任务的完成状态？')).toBeInTheDocument()
@@ -63,16 +63,14 @@ describe('SettingsData', () => {
   })
 
   it('should call onExport when export clicked', () => {
-    render(<SettingsData {...mockDataProps} isEmbedded />)
+    render(<SettingsData {...mockDataProps} />)
     fireEvent.click(screen.getByText('导出数据').closest('button')!)
     expect(mockDataProps.onExport).toHaveBeenCalledOnce()
   })
 
   it('should forward the selected import file', () => {
     const onImportFile = vi.fn()
-    const { container } = render(
-      <SettingsData {...mockDataProps} onImportFile={onImportFile} isEmbedded />,
-    )
+    const { container } = render(<SettingsData {...mockDataProps} onImportFile={onImportFile} />)
     const file = new File(['{}'], 'checklist.json', { type: 'application/json' })
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
 
@@ -83,7 +81,7 @@ describe('SettingsData', () => {
   })
 
   it('should restore default lists only after the second click', async () => {
-    render(<SettingsData {...mockDataProps} isEmbedded />)
+    render(<SettingsData {...mockDataProps} />)
 
     fireEvent.click(screen.getByRole('button', { name: '恢复默认清单' }))
     const restoreButton = document.querySelector<HTMLButtonElement>(
@@ -111,7 +109,6 @@ describe('SettingsData', () => {
           ...mockDataProps.restoreDefaultsControls,
           onRestoreDefaults,
         }}
-        isEmbedded
       />,
     )
 
@@ -136,7 +133,6 @@ describe('SettingsData', () => {
           ...mockDataProps.restoreDefaultsControls,
           onRestoreDefaults,
         }}
-        isEmbedded
       />,
     )
 
@@ -151,10 +147,10 @@ describe('SettingsData', () => {
   })
 
   it('should show the cloud overwrite warning only when cloud sync is configured', () => {
-    const { rerender } = render(<SettingsData {...mockDataProps} isEmbedded />)
+    const { rerender } = render(<SettingsData {...mockDataProps} />)
     expect(screen.queryByText('云端数据也会被覆盖，并同步到其他设备')).not.toBeInTheDocument()
 
-    rerender(<SettingsData {...mockDataProps} isCloudConfigured isEmbedded />)
+    rerender(<SettingsData {...mockDataProps} isCloudConfigured />)
     expect(screen.getByText(/云端数据也会被覆盖/)).toBeInTheDocument()
   })
 
@@ -166,7 +162,6 @@ describe('SettingsData', () => {
           ...mockDataProps.restoreDefaultsControls,
           hasRestoreBackup: true,
         }}
-        isEmbedded
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: '恢复默认清单' }))
@@ -186,7 +181,6 @@ describe('SettingsData', () => {
           hasRestoreBackup: true,
           hasChangesSinceRestore: true,
         }}
-        isEmbedded
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: '恢复默认清单' }))
@@ -212,7 +206,6 @@ describe('SettingsData', () => {
           onUndoRestoreDefaults,
           hasRestoreBackup: true,
         }}
-        isEmbedded
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: '恢复默认清单' }))
@@ -223,12 +216,12 @@ describe('SettingsData', () => {
   })
 
   it('should show import error state when importError is set', () => {
-    render(<SettingsData {...mockDataProps} isImportError={true} isEmbedded />)
+    render(<SettingsData {...mockDataProps} isImportError={true} />)
     expect(screen.getByText('文件错误')).toBeInTheDocument()
   })
 
   it('should show import success state when isImportSuccess is true', () => {
-    render(<SettingsData {...mockDataProps} isImportSuccess={true} isEmbedded />)
+    render(<SettingsData {...mockDataProps} isImportSuccess={true} />)
     expect(screen.getByText('导入完成')).toBeInTheDocument()
   })
 })

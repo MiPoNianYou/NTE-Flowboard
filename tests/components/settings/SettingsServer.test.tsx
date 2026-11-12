@@ -26,7 +26,7 @@ vi.mock('../../../src/context/SettingsContext', () => ({
 describe('SettingsServer', () => {
   it('should render all regions and expose the current selection', () => {
     mockServerRegion = 'america'
-    render(<SettingsServer isEmbedded />)
+    render(<SettingsServer />)
 
     expect(screen.getByRole('button', { name: /亚太服/ })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: /美服/ })).toHaveAttribute('aria-pressed', 'true')
@@ -36,13 +36,13 @@ describe('SettingsServer', () => {
 
   it('should call updateSettings when region clicked', () => {
     mockUpdateSettings.mockClear()
-    render(<SettingsServer isEmbedded />)
+    render(<SettingsServer />)
     fireEvent.click(screen.getByText('欧服').closest('button')!)
     expect(mockUpdateSettings).toHaveBeenCalledWith({ serverRegion: 'europe' })
   })
 
   it('should render reset time info', () => {
-    render(<SettingsServer isEmbedded />)
+    render(<SettingsServer />)
     expect(screen.getByText(/每日 · 每周一 · 每月一日/)).toBeInTheDocument()
     expect(screen.getByText(/5:00/)).toBeInTheDocument()
     expect(screen.getByText(/重置/)).toBeInTheDocument()
@@ -54,7 +54,7 @@ describe('SettingsServer', () => {
       JSON.stringify({ language: 'en-US', timeFormat: '12h' }),
     )
 
-    render(<SettingsServer isEmbedded />)
+    render(<SettingsServer />)
 
     await waitFor(() =>
       expect(
@@ -63,8 +63,14 @@ describe('SettingsServer', () => {
     )
   })
 
-  it('should not render back button when isEmbedded', () => {
-    render(<SettingsServer isEmbedded />)
-    expect(screen.queryByLabelText('返回')).not.toBeInTheDocument()
+  it('keeps mobile region choices selectable in the compact list', () => {
+    mockUpdateSettings.mockClear()
+    render(<SettingsServer mobile />)
+
+    expect(screen.getByRole('button', { name: /亚太服/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('UTC+8 (固定)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /美服/ }))
+
+    expect(mockUpdateSettings).toHaveBeenCalledWith({ serverRegion: 'america' })
   })
 })

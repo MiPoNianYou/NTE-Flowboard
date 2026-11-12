@@ -62,9 +62,10 @@ describe('applyChecklistTransition task changes', () => {
       tags: ['重要'],
     })
     const toggled = applyChecklistTransition(edited, {
-      kind: 'toggle-item',
+      kind: 'set-item-completed',
       cycle: 'daily',
       id: 'daily-1',
+      isCompleted: true,
     })
     const hidden = applyChecklistTransition(toggled, {
       kind: 'set-item-hidden',

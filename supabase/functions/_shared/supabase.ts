@@ -1,4 +1,4 @@
-import { createClient, type User } from 'npm:@supabase/supabase-js@2.107.0'
+import { createClient, type User } from 'npm:@supabase/supabase-js@2.119.0'
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const publishableKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''

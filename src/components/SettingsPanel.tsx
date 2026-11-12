@@ -10,7 +10,7 @@ import {
 import { motion, useDragControls, useReducedMotion } from 'motion/react'
 import { ChevronLeft, Settings } from 'lucide-react'
 import type { ChecklistData, NotificationSettingsProps, TabType } from '../types'
-import type { CloudSyncProps } from './settings/CloudSyncSection'
+import type { CloudSyncState } from '../hooks/useSupabaseSync'
 import { exportData, importData } from '../utils/serialization'
 import { SettingsLayout, type MobileSettingsHeader } from './settings/SettingsLayout'
 import { SPRING } from '../utils/motion'
@@ -38,7 +38,7 @@ interface SettingsPanelProps {
   onManualReset: (tab: TabType) => void
   restoreDefaultsControls: RestoreDefaultsControls
   onImport: (data: ChecklistData) => void
-  cloudSyncProps?: CloudSyncProps
+  cloudSyncProps?: CloudSyncState
   notificationProps?: NotificationSettingsProps
 }
 

@@ -459,6 +459,24 @@ describe('pullData', () => {
         error: null,
       },
     ],
+    [
+      'invalid checklist settings',
+      {
+        data: {
+          data: JSON.stringify({
+            daily: [],
+            weekly: [],
+            monthly: [],
+            lastDailyReset: '',
+            lastWeeklyReset: '',
+            lastMonthlyReset: '',
+            settings: { serverRegion: 'mars', isAutoMoveEnabled: true, shouldConfirmDelete: true },
+          }),
+          updated_at: '2025-01-15T10:00:00Z',
+        },
+        error: null,
+      },
+    ],
     ['missing updated_at', { data: { data: validData }, error: null }],
   ])('should throw SyncError for %s', async (_caseName, response) => {
     mockRpc.mockReturnValue({ maybeSingle: mockMaybeSingle })

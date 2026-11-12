@@ -121,10 +121,10 @@ describe('useSupabaseSync', () => {
       useSupabaseSync({ data: DEFAULT_CHECKLIST_DATA, onDataImport: vi.fn() }),
     )
 
-    await expect(result.current.setupSupabase('project', 'key')).resolves.toEqual({ ok: true })
-    await expect(result.current.triggerSync()).resolves.toEqual({ ok: true })
-    result.current.clearSyncError()
-    result.current.teardownSupabase()
+    await expect(result.current.onSetupSupabase('project', 'key')).resolves.toEqual({ ok: true })
+    await expect(result.current.onTriggerSync()).resolves.toEqual({ ok: true })
+    result.current.onClearSyncError()
+    result.current.onTeardownSupabase()
 
     expect(mockedModule.synchronization.configure).toHaveBeenCalledWith('project', 'key')
     expect(mockedModule.synchronization.syncNow).toHaveBeenCalledOnce()

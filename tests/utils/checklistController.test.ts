@@ -125,6 +125,21 @@ function makeRestoreController(storage: ChecklistStorageAdapter, restore = creat
 }
 
 describe('createChecklistController', () => {
+  it('applies due resets when the server region changes through the controller', () => {
+    const initialData = data()
+    initialData.daily[0].isCompleted = true
+    initialData.lastDailyReset = '2026-07-12T10:00:00.000Z'
+    const controller = createChecklistController({
+      initialData,
+      adapter: adapter(null),
+      now: () => new Date('2026-07-13T02:00:00.000Z'),
+    })
+
+    controller.updateSettings({ serverRegion: 'asia' })
+
+    expect(controller.getSnapshot().daily[0].isCompleted).toBe(false)
+  })
+
   it('restores persisted operations so a reopened Checklist can merge a cloud conflict', async () => {
     const local = data()
     local.daily[0].isCompleted = true

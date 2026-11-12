@@ -1,6 +1,6 @@
 import type { ChecklistContentSnapshot, ChecklistData } from '../types'
 import type { ChecklistRevision } from './storage'
-import { isChecklistContentSnapshot } from './validation'
+import { parseChecklistData } from './dataMigration'
 import { removeStorageKey } from './legacyStorageMigration'
 import { reportLegacyStorageFailure } from './legacyStorageEvents'
 
@@ -65,6 +65,13 @@ interface ParsedRestoreSession {
   migrated: boolean
 }
 
+function parseRestoreContent(value: unknown) {
+  const parsed = parseChecklistData(value)
+  return parsed
+    ? { snapshot: captureChecklistContent(parsed.data), migrated: parsed.migrated }
+    : null
+}
+
 function parseRestoreSession(raw: string | null): ParsedRestoreSession | null {
   if (!raw) return null
   try {
@@ -78,11 +85,9 @@ function parseRestoreSession(raw: string | null): ParsedRestoreSession | null {
       restored?: unknown
       checklistRevision?: unknown
     }
-    if (
-      typeof session.createdAt !== 'string' ||
-      !isChecklistContentSnapshot(session.before) ||
-      !isChecklistContentSnapshot(session.restored)
-    ) {
+    const before = parseRestoreContent(session.before)
+    const restored = parseRestoreContent(session.restored)
+    if (typeof session.createdAt !== 'string' || !before || !restored) {
       return null
     }
     if (
@@ -90,7 +95,17 @@ function parseRestoreSession(raw: string | null): ParsedRestoreSession | null {
       typeof session.id === 'string' &&
       (session.checklistRevision === null || isRevision(session.checklistRevision))
     ) {
-      return { session: session as ChecklistRestoreSession, migrated: false }
+      return {
+        session: {
+          version: 2,
+          id: session.id,
+          createdAt: session.createdAt,
+          before: before.snapshot,
+          restored: restored.snapshot,
+          checklistRevision: session.checklistRevision as ChecklistRevision | null,
+        },
+        migrated: before.migrated || restored.migrated,
+      }
     }
     if (session.version === 1) {
       return {
@@ -98,8 +113,8 @@ function parseRestoreSession(raw: string | null): ParsedRestoreSession | null {
           version: 2,
           id: `legacy:${session.createdAt}`,
           createdAt: session.createdAt,
-          before: session.before,
-          restored: session.restored,
+          before: before.snapshot,
+          restored: restored.snapshot,
           checklistRevision: null,
         },
         migrated: true,

@@ -3,28 +3,25 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
 
 describe('Flowboard service worker notifications', () => {
-  it('accepts a scheduled push when the persisted revision matches', async () => {
+  it('filters scheduled pushes by enabled subscription and rule revision', async () => {
+    const handlers: Record<string, (event: unknown) => void> = {}
+    const showNotification = vi.fn().mockResolvedValue(undefined)
     const context = {
       clients: {},
       indexedDB: {},
       Promise,
       self: {
-        addEventListener: vi.fn(),
-        registration: { scope: 'https://flowboard.example/' },
+        addEventListener: (type: string, handler: (event: unknown) => void) => {
+          handlers[type] = handler
+        },
+        registration: { scope: 'https://flowboard.example/', showNotification },
       },
     } as unknown as {
-      shouldShow: (payload: unknown, state: unknown) => Promise<boolean>
+      loadNotificationState: () => Promise<unknown>
       buildBody: (payload: unknown, cycles: string[]) => string
     }
 
     runInNewContext(readFileSync('public/flowboard-sw.js', 'utf8'), context)
-
-    const payload = {
-      notificationType: 'before-reset',
-      subscriptionId: 'subscription-1',
-      ruleRevisions: { beforeReset: 'before-reset-1', reset: 'reset-1' },
-      locale: 'zh-CN',
-    }
     const state = {
       enabled: true,
       beforeResetEnabled: true,
@@ -33,14 +30,52 @@ describe('Flowboard service worker notifications', () => {
       beforeResetRevision: 'before-reset-1',
       resetRevision: 'reset-1',
     }
+    context.loadNotificationState = async () => state
 
-    await expect(context.shouldShow(payload, state)).resolves.toBe(true)
+    const payload = {
+      title: 'NTE Flowboard',
+      body: 'unused',
+      tag: 'flowboard-before-reset',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      issuedAt: new Date().toISOString(),
+      notificationType: 'before-reset',
+      subscriptionId: 'subscription-1',
+      ruleRevisions: { beforeReset: 'before-reset-1', reset: 'reset-1' },
+      locale: 'zh-CN',
+      cycles: ['daily', 'weekly'],
+    }
+
+    const dispatchPush = async (pushPayload: typeof payload) => {
+      let pending: Promise<void> | undefined
+      handlers.push({
+        data: { json: () => pushPayload },
+        waitUntil: (promise: Promise<void>) => {
+          pending = promise
+        },
+      })
+      await pending
+    }
+
+    await dispatchPush(payload)
     expect(context.buildBody(payload, ['daily', 'weekly'])).toBe(
       '每日和每周还有未完成事项，请在重置前完成',
     )
+
+    state.enabled = false
+    await dispatchPush(payload)
+    state.enabled = true
+
+    state.subscriptionId = 'subscription-2'
+    await dispatchPush(payload)
+    state.subscriptionId = 'subscription-1'
+
+    state.beforeResetRevision = 'before-reset-2'
+    await dispatchPush(payload)
+
+    expect(showNotification).toHaveBeenCalledOnce()
   })
 
-  it('renotifies when consecutive test pushes reuse the same tag', async () => {
+  it('renotifies test pushes despite unavailable notification state', async () => {
     const handlers: Record<string, (event: unknown) => void> = {}
     const showNotification = vi.fn().mockResolvedValue(undefined)
     const context = {

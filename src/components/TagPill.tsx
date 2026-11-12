@@ -2,6 +2,7 @@ import { memo, type MouseEvent } from 'react'
 import { X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '../context/ThemeContext'
 import { getTagColors } from '../utils/tagColors'
 import { SCALE_ENTRY, SCALE_EXIT } from '../utils/motion'
 
@@ -22,7 +23,8 @@ export const TagPill = memo(function TagPill({
   suppressMountAnimation,
 }: TagPillProps) {
   const { t } = useTranslation()
-  const { text, backgroundColor } = getTagColors(tag)
+  const { effectiveTheme } = useTheme()
+  const { text, backgroundColor } = getTagColors(tag, effectiveTheme)
   return (
     <motion.span
       initial={suppressMountAnimation ? false : { opacity: 0, scale: 0.9 }}

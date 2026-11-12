@@ -95,4 +95,45 @@ describe('useItemHeights', () => {
     expect(result.current.getHeight('legacy')).toBeUndefined()
     expect(localStorage.getItem('nte-item-heights')).not.toBeNull()
   })
+
+  it('loads the cache once per hook instance', () => {
+    const getItemSpy = vi.spyOn(Storage.prototype, 'getItem')
+    const { result } = renderHook(() => useItemHeights('daily'))
+    const readsAfterMount = getItemSpy.mock.calls.filter(
+      ([key]) => key === 'flowboard-item-heights',
+    ).length
+
+    act(() => result.current.reportHeight('a', 48))
+
+    expect(getItemSpy.mock.calls.filter(([key]) => key === 'flowboard-item-heights')).toHaveLength(
+      readsAfterMount,
+    )
+  })
+
+  it('persists changes from separate instances without canceling or overwriting each other', () => {
+    const daily = renderHook(() => useItemHeights('daily'))
+    const weekly = renderHook(() => useItemHeights('weekly'))
+
+    act(() => {
+      daily.result.current.reportHeight('daily-item', 48)
+      weekly.result.current.reportHeight('weekly-item', 60)
+      vi.advanceTimersByTime(500)
+    })
+
+    expect(JSON.parse(localStorage.getItem('flowboard-item-heights')!)).toEqual({
+      daily: { 'daily-item': 48 },
+      weekly: { 'weekly-item': 60 },
+    })
+  })
+
+  it('flushes pending measurements when its owner unmounts', () => {
+    const { result, unmount } = renderHook(() => useItemHeights('daily'))
+
+    act(() => result.current.reportHeight('a', 48))
+    unmount()
+
+    expect(JSON.parse(localStorage.getItem('flowboard-item-heights')!)).toEqual({
+      daily: { a: 48 },
+    })
+  })
 })

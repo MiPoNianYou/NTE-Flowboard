@@ -1,7 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { ChecklistData } from '../types'
-import { isChecklistData } from './validation'
-import { mergeChecklistData } from './dataMigration'
+import { parseChecklistData } from './dataMigration'
 import { migrateLegacyStorageValue, removeStorageKey } from './legacyStorageMigration'
 import { reportLegacyStorageConflict, reportLegacyStorageFailure } from './legacyStorageEvents'
 import i18n from '../i18n'
@@ -411,7 +410,8 @@ export async function pullData(
     throw new SyncError(i18n.t('sync.cloudDataInvalid'), 'INVALID_DATA')
   }
 
-  if (!isChecklistData(parsed)) {
+  const checklist = parseChecklistData(parsed)
+  if (!checklist) {
     throw new SyncError(i18n.t('sync.cloudDataInvalid'), 'INVALID_DATA')
   }
 
@@ -420,7 +420,7 @@ export async function pullData(
   }
 
   return {
-    data: mergeChecklistData(parsed),
+    data: checklist.data,
     updatedAt: row.updated_at,
   }
 }

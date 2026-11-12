@@ -1,7 +1,6 @@
 import type { ChecklistData } from '../types'
-import { migrateDataStructure, mergeChecklistData } from './dataMigration'
+import { parseChecklistData } from './dataMigration'
 import { createDefaultChecklistData } from './defaultData'
-import { isChecklistData } from './validation'
 import { removeStorageKey } from './legacyStorageMigration'
 import { reportLegacyStorageFailure } from './legacyStorageEvents'
 
@@ -142,15 +141,6 @@ function parseStoredChecklist(
     return null
   }
   return null
-}
-
-function parseChecklistData(value: unknown): { data: ChecklistData; migrated: boolean } | null {
-  if (isChecklistData(value)) {
-    return { data: mergeChecklistData(structuredClone(value)), migrated: false }
-  }
-  const migrated = migrateDataStructure(structuredClone(value))
-  if (!isChecklistData(migrated)) return null
-  return { data: mergeChecklistData(migrated), migrated: true }
 }
 
 function parseLegacyChecklist(raw: string): ChecklistData | null {

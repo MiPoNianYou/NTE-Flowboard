@@ -71,6 +71,54 @@ describe('checklist restore session store', () => {
     expect(localStorage.getItem(`${RESTORE_BACKUP_STORAGE_KEY}-v1-backup`)).toBeNull()
   })
 
+  it.each([1, 2] as const)(
+    'normalizes missing item fields in a version %i restore backup',
+    (version) => {
+      const session = createSession()
+      const legacy = {
+        version,
+        ...(version === 2 ? { id: 'existing-session', checklistRevision: revision } : {}),
+        createdAt: session.createdAt,
+        before: {
+          ...session.before,
+          daily: [{ text: 'Legacy item', isCompleted: true, isHidden: false, order: 8 }],
+        },
+        restored: {
+          ...session.restored,
+          daily: [
+            {
+              id: 'stable-default',
+              text: 'Default item',
+              isCompleted: false,
+              isHidden: false,
+              order: 4,
+            },
+          ],
+        },
+      }
+      localStorage.setItem(RESTORE_BACKUP_STORAGE_KEY, JSON.stringify(legacy))
+
+      const loaded = createChecklistRestoreSessionStore().load()
+
+      expect(loaded?.before.daily).toMatchObject([
+        {
+          id: expect.any(String),
+          text: 'Legacy item',
+          isCompleted: true,
+          isHidden: false,
+          order: 1,
+          tags: [],
+        },
+      ])
+      expect(loaded?.restored.daily[0]).toMatchObject({
+        id: 'stable-default',
+        order: 1,
+        tags: [],
+      })
+      expect(JSON.parse(localStorage.getItem(RESTORE_BACKUP_STORAGE_KEY)!)).toEqual(loaded)
+    },
+  )
+
   it('detects checklist changes but ignores settings changes', () => {
     const data = createDefaultChecklistData('zh-CN')
     const expected = captureChecklistContent(data)

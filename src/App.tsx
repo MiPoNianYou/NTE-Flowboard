@@ -1,7 +1,7 @@
 import { useMemo, useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
 import { useChecklist } from './hooks/useChecklist'
-import { useCloudSyncProps } from './hooks/useCloudSyncProps'
+import { useSupabaseSync } from './hooks/useSupabaseSync'
 import { useTabManagement } from './hooks/useTabManagement'
 import { useIsMobile } from './hooks/useIsMobile'
 import { useLocalUiPreferences } from './context/LocalUiPreferencesContext'
@@ -54,7 +54,7 @@ function AppContent() {
     cleanupRegistry(allTags)
   }, [data])
 
-  const cloudSyncProps = useCloudSyncProps({
+  const cloudSyncProps = useSupabaseSync({
     data,
     onDataImport: importFullData,
     syncPort: checklistSyncPort,

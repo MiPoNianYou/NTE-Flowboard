@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
-import type { BehaviorSettings, ChecklistData, TabType, UiPreferences } from '../types'
+import type { BehaviorSettings, TabType, UiPreferences } from '../types'
 import { MS } from '../utils/constants'
 import { createChecklistController, type ChecklistController } from '../utils/checklistController'
 import { createChecklistStorageAdapter } from '../utils/storage'
@@ -88,21 +88,9 @@ export function useChecklist() {
   const settings: BehaviorSettings = data.settings
   const uiPreferences: UiPreferences = data.uiPreferences
 
-  const updateSettings = useCallback(
-    (partial: Partial<BehaviorSettings>) => {
-      controller.updateSettings(partial)
-      if (partial.serverRegion) controller.applyDueResets(new Date())
-    },
-    [controller],
-  )
-  const updateUiPreferences = useCallback(
-    (partial: Partial<UiPreferences>) => controller.updateUiPreferences(partial),
-    [controller],
-  )
-  const toggleItem = useCallback(
-    (tab: TabType, id: string) => controller.toggleItem(tab, id),
-    [controller],
-  )
+  const updateSettings = controller.updateSettings
+  const updateUiPreferences = controller.updateUiPreferences
+  const toggleItem = controller.toggleItem
   const addItem = useCallback(
     (tab: TabType, text: string, tags: string[]) =>
       controller.addItem(tab, {
@@ -115,15 +103,8 @@ export function useChecklist() {
       }),
     [controller],
   )
-  const editItem = useCallback(
-    (tab: TabType, id: string, text: string, tags: string[]) =>
-      controller.editItem(tab, id, text, tags),
-    [controller],
-  )
-  const removeItem = useCallback(
-    (tab: TabType, id: string) => controller.removeItem(tab, id),
-    [controller],
-  )
+  const editItem = controller.editItem
+  const removeItem = controller.removeItem
   const hideItem = useCallback(
     (tab: TabType, id: string) => controller.setItemHidden(tab, id, true),
     [controller],
@@ -132,30 +113,15 @@ export function useChecklist() {
     (tab: TabType, id: string) => controller.setItemHidden(tab, id, false),
     [controller],
   )
-  const reorderItem = useCallback(
-    (tab: TabType, activeId: string, overId: string) =>
-      controller.reorderItem(tab, activeId, overId),
-    [controller],
-  )
+  const reorderItem = controller.reorderItem
   const manualReset = useCallback(
     (tab: TabType) => controller.manualReset(tab, new Date()),
     [controller],
   )
-  const restoreDefaultChecklists = useCallback(() => controller.restoreDefaults(), [controller])
-  const undoRestoreDefaultChecklists = useCallback(
-    (overwrite = false) => controller.undoRestore(overwrite),
-    [controller],
-  )
-  const discardRestoreDefaultChecklists = useCallback(
-    () => controller.discardRestore(),
-    [controller],
-  )
-  const importFullData = useCallback(
-    (imported: ChecklistData) => {
-      controller.replaceData(imported)
-    },
-    [controller],
-  )
+  const restoreDefaultChecklists = controller.restoreDefaults
+  const undoRestoreDefaultChecklists = controller.undoRestore
+  const discardRestoreDefaultChecklists = controller.discardRestore
+  const importFullData = controller.replaceData
 
   return {
     data,

@@ -27,7 +27,7 @@ function createProps(
 describe('SettingsNotifications', () => {
   it('renders enabled rules and updates the lead time', () => {
     const props = createProps()
-    render(<SettingsNotifications notification={props} isEmbedded />)
+    render(<SettingsNotifications notification={props} />)
 
     expect(screen.getByText('系统通知已启用')).toBeInTheDocument()
     expect(screen.getByText('测试通知')).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('SettingsNotifications', () => {
 
   it('requests permission from a user action when disabled', () => {
     const props = createProps({ status: 'disabled' })
-    render(<SettingsNotifications notification={props} isEmbedded />)
+    render(<SettingsNotifications notification={props} />)
 
     const enableButton = screen.getByRole('button', { name: '启用通知' })
     fireEvent.click(enableButton)
@@ -69,7 +69,7 @@ describe('SettingsNotifications', () => {
     const props = createProps({
       preferences: { beforeResetEnabled: false, resetEnabled: true, leadHours: 6 },
     })
-    render(<SettingsNotifications notification={props} isEmbedded />)
+    render(<SettingsNotifications notification={props} />)
 
     expect(screen.getByRole('switch', { name: '未完成事项提醒' })).toHaveAttribute(
       'aria-checked',
@@ -80,7 +80,7 @@ describe('SettingsNotifications', () => {
 
   it('shows denied, cooldown, error, and successful test states', () => {
     const denied = createProps({ status: 'denied' })
-    const { rerender } = render(<SettingsNotifications notification={denied} isEmbedded />)
+    const { rerender } = render(<SettingsNotifications notification={denied} />)
     expect(screen.getByText(/通知权限已被浏览器阻止/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '重新检测' }))
     expect(denied.refresh).toHaveBeenCalledOnce()
@@ -91,7 +91,6 @@ describe('SettingsNotifications', () => {
           testCountdownSeconds: 3,
           isTestSending: true,
         })}
-        isEmbedded
       />,
     )
     expect(screen.getByText('3 秒后发送')).toHaveClass('tabular-nums')
@@ -103,7 +102,6 @@ describe('SettingsNotifications', () => {
           testCountdownSeconds: 0,
           isTestSending: true,
         })}
-        isEmbedded
       />,
     )
     expect(screen.getByRole('button', { name: '正在发送' })).toBeDisabled()
@@ -114,16 +112,13 @@ describe('SettingsNotifications', () => {
           testCountdownSeconds: 2,
           testFailed: true,
         })}
-        isEmbedded
       />,
     )
     expect(screen.getByRole('button', { name: '2 秒后可重试' })).toBeDisabled()
     expect(screen.getByText('测试通知发送失败，请稍后重试')).toBeInTheDocument()
     expect(screen.queryByText('确认能否正常接收通知')).not.toBeInTheDocument()
 
-    rerender(
-      <SettingsNotifications notification={createProps({ lastTestSucceeded: true })} isEmbedded />,
-    )
+    rerender(<SettingsNotifications notification={createProps({ lastTestSucceeded: true })} />)
     expect(screen.getByRole('button', { name: '立即发送' })).toBeEnabled()
     expect(screen.getByText('发送成功')).toBeInTheDocument()
   })
@@ -131,7 +126,7 @@ describe('SettingsNotifications', () => {
   it('uses compact English copy in the notification status row', async () => {
     await i18n.changeLanguage('en-US')
     try {
-      const { unmount } = render(<SettingsNotifications notification={createProps()} isEmbedded />)
+      const { unmount } = render(<SettingsNotifications notification={createProps()} />)
 
       try {
         expect(screen.getByText('Notifications enabled')).toBeInTheDocument()

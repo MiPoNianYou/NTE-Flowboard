@@ -62,7 +62,6 @@ export type ChecklistContentSnapshot = Pick<
 
 export type ChecklistTransition =
   | { kind: 'add-item'; cycle: ChecklistCycle; item: ChecklistItem }
-  | { kind: 'toggle-item'; cycle: ChecklistCycle; id: string }
   | { kind: 'set-item-completed'; cycle: ChecklistCycle; id: string; isCompleted: boolean }
   | { kind: 'edit-item'; cycle: ChecklistCycle; id: string; text: string; tags: string[] }
   | { kind: 'remove-item'; cycle: ChecklistCycle; id: string }

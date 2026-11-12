@@ -207,7 +207,7 @@ function isValidPayload(payload) {
   )
 }
 
-async function shouldShow(payload, state) {
+function shouldShow(payload, state) {
   if (payload.notificationType === 'test') return true
   if (!state.enabled || payload.subscriptionId !== state.subscriptionId) return false
 

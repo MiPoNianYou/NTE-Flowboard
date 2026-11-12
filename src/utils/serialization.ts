@@ -1,6 +1,5 @@
 import type { ChecklistData } from '../types'
-import { migrateDataStructure, mergeChecklistData } from './dataMigration'
-import { isChecklistData } from './validation'
+import { parseChecklistData } from './dataMigration'
 
 export interface ImportResult {
   data: ChecklistData
@@ -26,18 +25,8 @@ export function exportData(data: ChecklistData): string {
 export function importData(json: string): ImportResult | null {
   try {
     const parsed: unknown = JSON.parse(json)
-    if (parsed === null || typeof parsed !== 'object') return null
-    const migrated = migrateDataStructure(parsed)
-    const parsedObject = migrated as Record<string, unknown>
-    if (typeof parsedObject.lastDailyReset !== 'string')
-      parsedObject.lastDailyReset = new Date().toISOString()
-    if (typeof parsedObject.lastWeeklyReset !== 'string')
-      parsedObject.lastWeeklyReset = new Date().toISOString()
-    if (typeof parsedObject.lastMonthlyReset !== 'string')
-      parsedObject.lastMonthlyReset = new Date().toISOString()
-    if (!isChecklistData(parsedObject)) return null
-    const data = mergeChecklistData(parsedObject)
-    return { data }
+    const result = parseChecklistData(parsed, new Date().toISOString())
+    return result ? { data: result.data } : null
   } catch {
     return null
   }

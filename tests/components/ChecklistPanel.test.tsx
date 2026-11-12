@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { ChecklistPanel } from '../../src/components/ChecklistPanel'
 import type { ChecklistItem } from '../../src/types'
+import { renderWithTheme } from '../renderWithTheme'
 
 vi.mock('@dnd-kit/core', () => ({
   DndContext: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -65,7 +66,7 @@ const mockItems: ChecklistItem[] = [
 
 describe('ChecklistPanel', () => {
   it('should render visible items', () => {
-    render(
+    renderWithTheme(
       <ChecklistPanel
         visibleItems={mockItems}
         activeTab="daily"
@@ -84,7 +85,7 @@ describe('ChecklistPanel', () => {
   })
 
   it('should render empty state when no items', () => {
-    render(
+    renderWithTheme(
       <ChecklistPanel
         visibleItems={[]}
         activeTab="daily"
@@ -102,7 +103,7 @@ describe('ChecklistPanel', () => {
   })
 
   it('should pass shouldConfirmDelete to ChecklistItemRow', () => {
-    render(
+    renderWithTheme(
       <ChecklistPanel
         visibleItems={mockItems}
         activeTab="daily"
@@ -125,7 +126,7 @@ describe('ChecklistPanel', () => {
       { id: 'cm1', text: '已完成', isCompleted: true, isHidden: false, order: 1, tags: [] },
       { id: 'cm2', text: '未完成', isCompleted: false, isHidden: false, order: 2, tags: [] },
     ]
-    render(
+    renderWithTheme(
       <ChecklistPanel
         visibleItems={items}
         activeTab="daily"

@@ -1,120 +1,108 @@
-import type { ChecklistData, ChecklistItem, BehaviorSettings, UiPreferences } from '../types'
+import type { ChecklistData, ChecklistItem } from '../types'
 import { DEFAULT_CHECKLIST_DATA } from './defaultData'
 import { generateId } from './id'
+import { isChecklistContentSnapshot, isChecklistData } from './validation'
 
-const defaultData = DEFAULT_CHECKLIST_DATA
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
-function normalizeOrders(items: ChecklistItem[]): ChecklistItem[] {
+function parseItems(value: unknown): ChecklistItem[] | null {
+  if (!Array.isArray(value)) return null
+  const items: ChecklistItem[] = []
+  for (const raw of value) {
+    if (!isRecord(raw)) return null
+    const isCompleted = typeof raw.completed === 'boolean' ? raw.completed : raw.isCompleted
+    const isHidden = typeof raw.hidden === 'boolean' ? raw.hidden : (raw.isHidden ?? false)
+    const tags = raw.tags ?? []
+    if (
+      (raw.id !== undefined && typeof raw.id !== 'string') ||
+      typeof raw.text !== 'string' ||
+      typeof isCompleted !== 'boolean' ||
+      typeof isHidden !== 'boolean' ||
+      typeof raw.order !== 'number' ||
+      !Number.isFinite(raw.order) ||
+      !Array.isArray(tags) ||
+      !tags.every((tag): tag is string => typeof tag === 'string')
+    ) {
+      return null
+    }
+    items.push({
+      id: typeof raw.id === 'string' && raw.id.length > 0 ? raw.id : generateId(),
+      text: raw.text,
+      isCompleted,
+      isHidden,
+      order: raw.order,
+      tags: [...tags],
+    })
+  }
   return items
-    .sort((leftItem, rightItem) => leftItem.order - rightItem.order)
-    .map((item, index) => {
-      const { isPreset: _isPreset, ...rest } = item as ChecklistItem & {
-        isPreset?: unknown
-      }
-      return {
-        ...rest,
-        id: typeof rest.id === 'string' && rest.id.length > 0 ? rest.id : generateId(),
-        isHidden: rest.isHidden ?? false,
-        tags: rest.tags ?? [],
-        order: index + 1,
-      }
-    })
+    .sort((left, right) => left.order - right.order)
+    .map((item, index) => ({ ...item, order: index + 1 }))
 }
 
-export function migrateDataStructure(raw: unknown): unknown {
-  if (typeof raw !== 'object' || raw === null) return raw
-  const data = raw as Record<string, unknown>
-
-  for (const tab of ['daily', 'weekly', 'monthly', 'custom']) {
-    const items = data[tab]
-    if (!Array.isArray(items)) continue
-    data[tab] = items.map((item: Record<string, unknown>) => {
-      if (typeof item.completed === 'boolean') {
-        item.isCompleted = item.completed
-        delete item.completed
-      }
-      if (typeof item.hidden === 'boolean') {
-        item.isHidden = item.hidden
-        delete item.hidden
-      }
-      if (typeof item.isHidden !== 'boolean') item.isHidden = false
-      delete item.id
-      delete item.isPreset
-      return item
-    })
+export function parseChecklistData(
+  raw: unknown,
+  fallbackResetAt?: string,
+): { data: ChecklistData; migrated: boolean } | null {
+  if (!isRecord(raw)) return null
+  const daily = parseItems(raw.daily)
+  const weekly = parseItems(raw.weekly)
+  let monthlySource = raw.monthly
+  if (Array.isArray(raw.custom) && raw.custom.length > 0) monthlySource = raw.custom
+  else if ('custom' in raw && !Array.isArray(monthlySource)) {
+    monthlySource = DEFAULT_CHECKLIST_DATA.monthly
   }
+  const monthly = parseItems(monthlySource ?? [])
+  if (!daily || !weekly || !monthly) return null
 
-  if ('custom' in data) {
-    if (Array.isArray(data.custom) && data.custom.length > 0) {
-      data.monthly = data.custom
-    } else if (!Array.isArray(data.monthly)) {
-      data.monthly = defaultData.monthly.map((item) => ({ ...item }))
-    }
-  }
-  if (!Array.isArray(data.monthly)) data.monthly = []
-  delete data.custom
-
-  const oldConfig = data.resetConfig as Record<string, unknown> | undefined
-  if (oldConfig && typeof oldConfig === 'object') {
-    const settings = (data.settings as Record<string, unknown>) ?? {}
-    if (typeof oldConfig.serverRegion === 'string' && !settings.serverRegion) {
-      settings.serverRegion = oldConfig.serverRegion
-    }
-    data.settings = settings
-    delete data.resetConfig
-  }
-
-  const settings = data.settings as Record<string, unknown> | undefined
-  if (settings && typeof settings === 'object') {
-    if (typeof settings.autoMoveCompleted === 'boolean' && !('isAutoMoveEnabled' in settings)) {
-      settings.isAutoMoveEnabled = settings.autoMoveCompleted
-    }
-    delete settings.autoMoveCompleted
-    if (typeof settings.confirmDelete === 'boolean' && !('shouldConfirmDelete' in settings)) {
-      settings.shouldConfirmDelete = settings.confirmDelete
-    }
-    delete settings.confirmDelete
-    delete settings.showCustomTab
-  }
-
-  if (typeof data.lastCustomReset === 'string' && !data.lastMonthlyReset) {
-    data.lastMonthlyReset = data.lastCustomReset
-  }
-  delete data.lastCustomReset
-  delete data.customResetMode
-
-  return data
-}
-
-export function mergeChecklistData(parsed: ChecklistData): ChecklistData {
-  const daily = normalizeOrders(parsed.daily)
-  const weekly = normalizeOrders(parsed.weekly ?? defaultData.weekly)
-  const monthly = normalizeOrders(parsed.monthly ?? defaultData.monthly)
-
-  const parsedSettings = parsed.settings
-  const settings: BehaviorSettings = {
-    serverRegion: parsedSettings?.serverRegion ?? defaultData.settings.serverRegion,
-    isAutoMoveEnabled: parsedSettings?.isAutoMoveEnabled ?? defaultData.settings.isAutoMoveEnabled,
-    shouldConfirmDelete:
-      parsedSettings?.shouldConfirmDelete ?? defaultData.settings.shouldConfirmDelete,
-  }
-
-  const parsedUi = parsed.uiPreferences
-  const uiPreferences: UiPreferences = {
-    cloudPatchHidden:
-      typeof parsedUi?.cloudPatchHidden === 'boolean'
-        ? parsedUi.cloudPatchHidden
-        : defaultData.uiPreferences.cloudPatchHidden,
-  }
-
-  return {
+  if (raw.settings !== undefined && !isRecord(raw.settings)) return null
+  if (raw.uiPreferences !== undefined && !isRecord(raw.uiPreferences)) return null
+  const settings = raw.settings ?? {}
+  const uiPreferences = raw.uiPreferences ?? {}
+  const resetConfig = isRecord(raw.resetConfig) ? raw.resetConfig : {}
+  const defaults = DEFAULT_CHECKLIST_DATA
+  const resetTimestamp = (value: unknown, legacyValue?: unknown) =>
+    typeof value === 'string'
+      ? value
+      : typeof legacyValue === 'string'
+        ? legacyValue
+        : fallbackResetAt
+  const data = {
     daily,
     weekly,
     monthly,
-    settings,
-    uiPreferences,
-    lastDailyReset: parsed.lastDailyReset ?? new Date().toISOString(),
-    lastWeeklyReset: parsed.lastWeeklyReset ?? new Date().toISOString(),
-    lastMonthlyReset: parsed.lastMonthlyReset ?? new Date().toISOString(),
+    settings: {
+      serverRegion:
+        settings.serverRegion ?? resetConfig.serverRegion ?? defaults.settings.serverRegion,
+      isAutoMoveEnabled:
+        settings.isAutoMoveEnabled ??
+        settings.autoMoveCompleted ??
+        defaults.settings.isAutoMoveEnabled,
+      shouldConfirmDelete:
+        settings.shouldConfirmDelete ??
+        settings.confirmDelete ??
+        defaults.settings.shouldConfirmDelete,
+    },
+    uiPreferences: {
+      cloudPatchHidden: uiPreferences.cloudPatchHidden ?? defaults.uiPreferences.cloudPatchHidden,
+    },
+    lastDailyReset: resetTimestamp(raw.lastDailyReset),
+    lastWeeklyReset: resetTimestamp(raw.lastWeeklyReset),
+    lastMonthlyReset: resetTimestamp(raw.lastMonthlyReset, raw.lastCustomReset),
   }
+  if (!isChecklistData(data)) return null
+  const migrated =
+    !isChecklistContentSnapshot(raw) ||
+    ['custom', 'resetConfig', 'lastCustomReset', 'customResetMode'].some((key) => key in raw) ||
+    ['autoMoveCompleted', 'confirmDelete', 'showCustomTab'].some((key) => key in settings) ||
+    [raw.daily, raw.weekly, raw.monthly].some(
+      (items) =>
+        Array.isArray(items) &&
+        items.some(
+          (item) =>
+            isRecord(item) && ['completed', 'hidden', 'isPreset'].some((key) => key in item),
+        ),
+    )
+  return { data, migrated }
 }

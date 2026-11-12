@@ -1,10 +1,8 @@
 import { type ReactNode } from 'react'
 import { CheckCheck, Clock3, Languages, ListEnd, Moon, Palette, Sun } from 'lucide-react'
-import { SettingsPage } from './SettingsPage'
 import { ToggleSwitch } from '../base/ToggleSwitch'
 import { SettingRow } from './SettingRow'
 import { Card } from '../base/Card'
-import type { SettingsPageBaseProps } from './SettingsPage'
 import { useSettings } from '../../context/SettingsContext'
 import { useLocalUiPreferences } from '../../context/LocalUiPreferencesContext'
 import type { LanguagePreference, ThemePreference, TimeFormat } from '../../types'
@@ -43,16 +41,14 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
   )
 }
 
-type SettingsGeneralProps = SettingsPageBaseProps
-
-export function SettingsGeneral({ onBack, isEmbedded }: SettingsGeneralProps) {
+export function SettingsGeneral() {
   const { t } = useTranslation()
   const { settings, updateSettings } = useSettings()
   const { language, timeFormat, setLanguage, setTimeFormat } = useLocalUiPreferences()
   const { themePreference, setThemePreference } = useTheme()
 
   return (
-    <SettingsPage title={t('settings.nav.general')} onBack={onBack} isEmbedded={isEmbedded}>
+    <>
       <div className="space-y-5">
         <SettingsGroup title={t('settings.general.taskBehavior')}>
           <SettingRow
@@ -171,6 +167,6 @@ export function SettingsGeneral({ onBack, isEmbedded }: SettingsGeneralProps) {
           />
         </SettingsGroup>
       </div>
-    </SettingsPage>
+    </>
   )
 }

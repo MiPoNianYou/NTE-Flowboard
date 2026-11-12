@@ -1,18 +1,60 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ChecklistData } from '../../src/types'
-import { migrateDataStructure, mergeChecklistData } from '../../src/utils/dataMigration'
+import { parseChecklistData } from '../../src/utils/dataMigration'
+import { DEFAULT_CHECKLIST_DATA } from '../../src/utils/defaultData'
 
-describe('migrateDataStructure', () => {
-  it.each([null, undefined, 'legacy', 1])('leaves non-object input unchanged: %p', (value) => {
-    expect(migrateDataStructure(value)).toBe(value)
+const timestamps = {
+  lastDailyReset: '2026-07-10T12:00:00.000Z',
+  lastWeeklyReset: '2026-07-10T12:00:00.000Z',
+  lastMonthlyReset: '2026-07-10T12:00:00.000Z',
+}
+
+describe('parseChecklistData', () => {
+  it.each([null, undefined, 'legacy', 1, []])('rejects non-object input: %p', (value) => {
+    expect(parseChecklistData(value)).toBeNull()
   })
 
-  it('prefers modern fields while removing all legacy settings and reset fields', () => {
-    const migrated = migrateDataStructure({
-      daily: [],
+  it('preserves canonical item IDs and fills missing checklist settings', () => {
+    const input = {
+      daily: [
+        { id: 'keep-me', text: 'Task', isCompleted: false, isHidden: false, order: 1, tags: [] },
+      ],
       weekly: [],
       monthly: [],
-      custom: [],
+      ...timestamps,
+    }
+
+    const result = parseChecklistData(input)
+
+    expect(result?.migrated).toBe(false)
+    expect(result?.data.daily[0].id).toBe('keep-me')
+    expect(result?.data.settings).toEqual(DEFAULT_CHECKLIST_DATA.settings)
+    expect(result?.data.uiPreferences).toEqual(DEFAULT_CHECKLIST_DATA.uiPreferences)
+  })
+
+  it('fills only missing legacy IDs and preserves existing IDs', () => {
+    const result = parseChecklistData({
+      daily: [
+        { id: 'legacy-stable', text: 'One', completed: true, order: 8 },
+        { text: 'Two', completed: false, order: 3 },
+      ],
+      weekly: [],
+      monthly: [],
+      ...timestamps,
+    })
+
+    expect(result?.migrated).toBe(true)
+    expect(result?.data.daily.map(({ id, order }) => ({ id, order }))).toEqual([
+      { id: expect.any(String), order: 1 },
+      { id: 'legacy-stable', order: 2 },
+    ])
+    expect(result?.data.daily[1].isCompleted).toBe(true)
+  })
+
+  it('migrates legacy fields and prefers modern settings', () => {
+    const result = parseChecklistData({
+      daily: [],
+      weekly: [],
+      custom: [{ text: 'Legacy custom', completed: false, order: 1 }],
       resetConfig: { serverRegion: 'europe' },
       settings: {
         serverRegion: 'america',
@@ -22,80 +64,56 @@ describe('migrateDataStructure', () => {
         confirmDelete: false,
         showCustomTab: true,
       },
-      lastMonthlyReset: 'modern',
+      lastDailyReset: timestamps.lastDailyReset,
+      lastWeeklyReset: timestamps.lastWeeklyReset,
       lastCustomReset: 'legacy',
-      customResetMode: 'legacy',
-    }) as Record<string, unknown>
+    })
 
-    expect(migrated.settings).toEqual({
+    expect(result?.data.monthly[0]).toMatchObject({
+      text: 'Legacy custom',
+      isCompleted: false,
+      order: 1,
+    })
+    expect(result?.data.settings).toEqual({
       serverRegion: 'america',
       isAutoMoveEnabled: true,
       shouldConfirmDelete: true,
     })
-    expect(migrated.lastMonthlyReset).toBe('modern')
-    expect(migrated).not.toHaveProperty('custom')
-    expect(migrated).not.toHaveProperty('resetConfig')
-    expect(migrated).not.toHaveProperty('lastCustomReset')
-    expect(migrated).not.toHaveProperty('customResetMode')
+    expect(result?.data.lastMonthlyReset).toBe('legacy')
+    expect(result?.data.daily).toEqual([])
   })
 
-  it('moves a populated custom list to monthly and supplies defaults for an empty legacy list', () => {
-    const populated = migrateDataStructure({
-      daily: [],
-      weekly: [],
-      monthly: [{ text: 'Old monthly' }],
-      custom: [{ text: 'Legacy custom', completed: false, order: 1 }],
-    }) as Record<string, unknown>
-    const empty = migrateDataStructure({ daily: [], weekly: [], custom: [] }) as Record<
-      string,
-      unknown
-    >
-
-    expect(populated.monthly).toEqual([
-      { text: 'Legacy custom', isCompleted: false, isHidden: false, order: 1 },
-    ])
-    expect(empty.monthly).toEqual(expect.any(Array))
-    expect((empty.monthly as unknown[]).length).toBeGreaterThan(0)
-  })
-})
-
-describe('mergeChecklistData', () => {
-  it('preserves explicit false preferences and existing timestamps', () => {
-    const input = {
+  it('rejects invalid settings instead of passing them through', () => {
+    const result = parseChecklistData({
       daily: [],
       weekly: [],
       monthly: [],
-      settings: {
-        serverRegion: 'europe',
-        isAutoMoveEnabled: false,
-        shouldConfirmDelete: false,
-      },
-      uiPreferences: { cloudPatchHidden: true },
-      lastDailyReset: 'daily',
-      lastWeeklyReset: 'weekly',
-      lastMonthlyReset: 'monthly',
-    } satisfies ChecklistData
-
-    expect(mergeChecklistData(input)).toEqual(input)
-  })
-
-  it('fills absent settings, UI preferences, and timestamps', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-07-10T12:00:00.000Z'))
-    const merged = mergeChecklistData({
-      daily: [],
-      weekly: [],
-      monthly: [],
-    } as unknown as ChecklistData)
-
-    expect(merged.settings).toEqual({
-      serverRegion: 'asia',
-      isAutoMoveEnabled: true,
-      shouldConfirmDelete: true,
+      ...timestamps,
+      settings: { serverRegion: 'mars' },
     })
-    expect(merged.uiPreferences).toEqual({ cloudPatchHidden: false })
-    expect(merged.lastDailyReset).toBe('2026-07-10T12:00:00.000Z')
-    expect(merged.lastWeeklyReset).toBe('2026-07-10T12:00:00.000Z')
-    expect(merged.lastMonthlyReset).toBe('2026-07-10T12:00:00.000Z')
+
+    expect(result).toBeNull()
+  })
+
+  it('requires reset timestamps unless the caller supplies an import fallback', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(timestamps.lastDailyReset))
+    const input = { daily: [], weekly: [], monthly: [] }
+
+    expect(parseChecklistData(input)).toBeNull()
+    expect(parseChecklistData(input, new Date().toISOString())?.data).toMatchObject(timestamps)
+  })
+
+  it('does not mutate untrusted input', () => {
+    const input = structuredClone({
+      daily: [{ text: 'Legacy', completed: false, order: 1 }],
+      weekly: [],
+      monthly: [],
+      ...timestamps,
+    })
+
+    parseChecklistData(input)
+
+    expect(input.daily[0]).toEqual({ text: 'Legacy', completed: false, order: 1 })
   })
 })

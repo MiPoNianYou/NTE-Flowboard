@@ -1,6 +1,7 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { TagInput } from '../../src/components/TagInput'
+import { renderWithTheme } from '../renderWithTheme'
 
 vi.mock('../../src/utils/tagColors', () => ({
   getTagColors: vi.fn(() => ({ text: '#EF4444', backgroundColor: '#ef444424' })),
@@ -8,7 +9,7 @@ vi.mock('../../src/utils/tagColors', () => ({
 
 describe('TagInput', () => {
   it('should show the count and open a focused tag input', () => {
-    render(<TagInput tags={[]} onChange={vi.fn()} />)
+    renderWithTheme(<TagInput tags={[]} onChange={vi.fn()} />)
     expect(screen.getByText('0/5')).toBeInTheDocument()
 
     fireEvent.click(screen.getByText('标签'))
@@ -17,7 +18,7 @@ describe('TagInput', () => {
 
   it('should add tag on Enter', () => {
     const onChange = vi.fn()
-    render(<TagInput tags={[]} onChange={onChange} />)
+    renderWithTheme(<TagInput tags={[]} onChange={onChange} />)
     fireEvent.click(screen.getByText('标签'))
     const input = screen.getByPlaceholderText('标签名')
     fireEvent.change(input, { target: { value: '地图' } })
@@ -27,7 +28,7 @@ describe('TagInput', () => {
 
   it('should not add duplicate tags', () => {
     const onChange = vi.fn()
-    render(<TagInput tags={['地图']} onChange={onChange} />)
+    renderWithTheme(<TagInput tags={['地图']} onChange={onChange} />)
     fireEvent.click(screen.getByText('标签'))
     const input = screen.getByPlaceholderText('标签名')
     fireEvent.change(input, { target: { value: '地图' } })
@@ -37,7 +38,7 @@ describe('TagInput', () => {
 
   it('should remove tag when X is clicked', () => {
     const onChange = vi.fn()
-    render(<TagInput tags={['地图', '大亨']} onChange={onChange} />)
+    renderWithTheme(<TagInput tags={['地图', '大亨']} onChange={onChange} />)
     fireEvent.click(screen.getByRole('button', { name: '删除标签「地图」' }))
     expect(onChange).toHaveBeenCalledWith(['大亨'])
   })
@@ -45,7 +46,7 @@ describe('TagInput', () => {
   it('should show and enforce the shared collection limit', () => {
     const onChange = vi.fn()
     const tags = ['a', 'b', 'c', 'd', 'e']
-    const { rerender } = render(<TagInput tags={tags} onChange={onChange} />)
+    const { rerender } = renderWithTheme(<TagInput tags={tags} onChange={onChange} />)
 
     expect(screen.queryByText('5/5')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '标签已满' })).toBeDisabled()
@@ -60,7 +61,7 @@ describe('TagInput', () => {
   it('should leave input mode after adding the final allowed tag', () => {
     const onChange = vi.fn()
     const initialTags = ['a', 'b', 'c', 'd']
-    const { rerender } = render(<TagInput tags={initialTags} onChange={onChange} />)
+    const { rerender } = renderWithTheme(<TagInput tags={initialTags} onChange={onChange} />)
 
     fireEvent.click(screen.getByText('标签'))
     const input = screen.getByPlaceholderText('标签名')

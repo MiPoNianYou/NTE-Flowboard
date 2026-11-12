@@ -13,7 +13,7 @@ interface UseSupabaseSyncOptions {
   syncPort?: ChecklistSynchronizationPort
 }
 
-interface UseSupabaseSyncReturn {
+export interface CloudSyncState {
   isConfigured: boolean
   syncStatus: ReturnType<CloudSynchronization['getSnapshot']>['syncStatus']
   lastSyncTime: string | null
@@ -21,17 +21,20 @@ interface UseSupabaseSyncReturn {
   hasPendingLocalChanges: boolean
   backgroundSyncStatus: ReturnType<CloudSynchronization['getSnapshot']>['backgroundSyncStatus']
   requiresDatabaseUpgrade: boolean
-  setupSupabase: (projectUrl: string, anonKey: string) => Promise<CloudSynchronizationCommandResult>
-  triggerSync: () => Promise<CloudSynchronizationCommandResult>
-  teardownSupabase: () => void
-  clearSyncError: () => void
+  onSetupSupabase: (
+    projectUrl: string,
+    anonKey: string,
+  ) => Promise<CloudSynchronizationCommandResult>
+  onTriggerSync: () => Promise<CloudSynchronizationCommandResult>
+  onTeardownSupabase: () => void
+  onClearSyncError: () => void
 }
 
 export function useSupabaseSync({
   data,
   onDataImport,
   syncPort,
-}: UseSupabaseSyncOptions): UseSupabaseSyncReturn {
+}: UseSupabaseSyncOptions): CloudSyncState {
   const onDataImportRef = useRef(onDataImport)
   const syncPortRef = useRef(syncPort)
   onDataImportRef.current = onDataImport
@@ -69,12 +72,12 @@ export function useSupabaseSync({
     hasPendingLocalChanges: snapshot.hasPendingLocalChanges,
     backgroundSyncStatus: snapshot.backgroundSyncStatus,
     requiresDatabaseUpgrade: snapshot.requiresDatabaseUpgrade,
-    setupSupabase: useCallback(
+    onSetupSupabase: useCallback(
       (projectUrl, anonKey) => synchronization.configure(projectUrl, anonKey),
       [synchronization],
     ),
-    triggerSync: useCallback(() => synchronization.syncNow(), [synchronization]),
-    teardownSupabase: useCallback(() => synchronization.disconnect(), [synchronization]),
-    clearSyncError: useCallback(() => synchronization.clearError(), [synchronization]),
+    onTriggerSync: useCallback(() => synchronization.syncNow(), [synchronization]),
+    onTeardownSupabase: useCallback(() => synchronization.disconnect(), [synchronization]),
+    onClearSyncError: useCallback(() => synchronization.clearError(), [synchronization]),
   }
 }

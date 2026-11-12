@@ -1,5 +1,7 @@
-import type { ChecklistCycle, ResetSchedule, ServerRegion } from '../types'
-import { RESET_HOUR } from './constants'
+import type { ChecklistCycle, ResetSchedule, ServerRegion } from '../types.ts'
+
+// Edge Functions import this module from outside supabase/, so deploy them with --use-api.
+const RESET_HOUR = 5
 
 const TIME_ZONES: Record<ServerRegion, string> = {
   asia: 'Asia/Shanghai',

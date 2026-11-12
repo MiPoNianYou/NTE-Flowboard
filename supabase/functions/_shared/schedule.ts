@@ -1,4 +1,4 @@
-import { getResetSchedule } from './resetCalendar.ts'
+import { getResetSchedule } from '../../../src/utils/resetCalendar.ts'
 import type { Cycle, NotificationType, SubscriptionRow } from './types.ts'
 
 const CYCLES: Cycle[] = ['daily', 'weekly', 'monthly']

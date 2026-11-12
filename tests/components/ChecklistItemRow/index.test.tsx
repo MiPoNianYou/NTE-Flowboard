@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { ChecklistItemRow } from '../../../src/components/ChecklistItemRow'
 import type { ChecklistItem } from '../../../src/types'
+import { renderWithTheme } from '../../renderWithTheme'
 
 vi.mock('@dnd-kit/sortable', () => ({
   useSortable: vi.fn(() => ({
@@ -47,7 +48,7 @@ function renderRow(overrides: Partial<ChecklistItemRowProps> = {}) {
     ...overrides,
   }
 
-  return { ...render(<ChecklistItemRow {...props} />), props }
+  return { ...renderWithTheme(<ChecklistItemRow {...props} />), props }
 }
 
 function setDeviceCapabilities({

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import type { TabType, ChecklistData, NotificationSettingsProps } from '../types'
-import type { CloudSyncProps } from './settings/CloudSyncSection'
+import type { CloudSyncState } from '../hooks/useSupabaseSync'
 import { SettingsPanel } from './SettingsPanel'
 import { OfflineIndicator } from './OfflineIndicator'
 import NanallyIcon from '../assets/nanally-icon.png'
@@ -12,7 +12,7 @@ interface HeaderProps {
   onManualReset: (tab: TabType) => void
   restoreDefaultsControls: RestoreDefaultsControls
   onImport: (data: ChecklistData) => void
-  cloudSyncProps?: CloudSyncProps
+  cloudSyncProps?: CloudSyncState
   notificationProps?: NotificationSettingsProps
 }
 

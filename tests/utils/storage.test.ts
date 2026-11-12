@@ -74,6 +74,21 @@ describe('createChecklistStorageAdapter', () => {
     expect(storage.setItem).not.toHaveBeenCalled()
   })
 
+  it('defaults omitted settings on an existing snapshot without treating it as corrupt', () => {
+    const data = makeChecklistData()
+    const { settings: _settings, uiPreferences: _ui, ...olderData } = data
+    const stored = JSON.stringify({ data: olderData, revision: '3:old-writer' })
+    storage.setItem('flowboard-checklist', stored)
+
+    const result = createAdapter(storage).load()
+
+    expect(result.status).toBe('loaded')
+    expect(result.snapshot.data.daily[0].id).toBe(data.daily[0].id)
+    expect(result.snapshot.data.settings).toEqual(makeChecklistData().settings)
+    expect(storage.getItem('flowboard-checklist')).toBe(stored)
+    expect(storage.getItem('flowboard-corrupted-backup')).toBeNull()
+  })
+
   it('cleans a residual legacy revision beside a valid envelope', () => {
     const input = makeChecklistData({ daily: [] })
     storage.setItem('flowboard-checklist', JSON.stringify({ data: input, revision: '4:current' }))
@@ -92,6 +107,20 @@ describe('createChecklistStorageAdapter', () => {
     expect(result.error).toBe('invalid-checklist')
     expect(storage.getItem('flowboard-corrupted-backup')).toBe('{invalid json')
     expect(result.snapshot.data).toEqual(makeChecklistData())
+  })
+
+  it('backs up a checklist with invalid settings instead of accepting it', () => {
+    const invalid = JSON.stringify({
+      ...makeChecklistData(),
+      settings: { serverRegion: 'mars', isAutoMoveEnabled: true, shouldConfirmDelete: true },
+    })
+    storage.setItem('flowboard-checklist', invalid)
+
+    const result = createAdapter(storage).load()
+
+    expect(result.status).toBe('recovered')
+    expect(result.error).toBe('invalid-checklist')
+    expect(storage.getItem('flowboard-corrupted-backup')).toBe(invalid)
   })
 
   it('migrates legacy checklist data and checklist-owned standalone settings', () => {

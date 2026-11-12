@@ -1,36 +1,21 @@
-import {
-  Settings2,
-  Globe,
-  Cloud,
-  Database,
-  ChevronRight,
-  Bell,
-  type LucideIcon,
-} from 'lucide-react'
+import { Settings2, Globe, Cloud, Database, ChevronRight, Bell } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { useTranslation } from 'react-i18next'
 
-export type SubPage = 'general' | 'server' | 'notifications' | 'cloud' | 'data'
+export const NAV_ITEMS = [
+  { id: 'general', icon: Settings2 },
+  { id: 'server', icon: Globe },
+  { id: 'cloud', icon: Cloud },
+  { id: 'notifications', icon: Bell },
+  { id: 'data', icon: Database },
+] as const
 
-interface NavItem {
-  id: SubPage
-  icon: LucideIcon
-  labelKey: string
-}
-
-export const NAV_ITEMS: NavItem[] = [
-  { id: 'general', icon: Settings2, labelKey: 'settings.nav.general' },
-  { id: 'server', icon: Globe, labelKey: 'settings.nav.server' },
-  { id: 'cloud', icon: Cloud, labelKey: 'settings.nav.cloud' },
-  { id: 'notifications', icon: Bell, labelKey: 'settings.nav.notifications' },
-  { id: 'data', icon: Database, labelKey: 'settings.nav.data' },
-]
+export type SubPage = (typeof NAV_ITEMS)[number]['id']
 
 interface SettingsNavProps {
   activeTab: SubPage | null
   onTabChange: (tab: SubPage) => void
   labels?: Partial<Record<SubPage, string>>
-  orientation?: 'vertical' | 'horizontal'
   showDisclosure?: boolean
   className?: string
   showNotifications?: boolean
@@ -40,7 +25,6 @@ export function SettingsNav({
   activeTab,
   onTabChange,
   labels,
-  orientation = 'vertical',
   showDisclosure = false,
   className,
   showNotifications = false,
@@ -53,9 +37,7 @@ export function SettingsNav({
       className={cn(
         isMobileEntry
           ? 'settings-mobile-list flex h-full min-h-0 flex-col overflow-hidden rounded-card bg-surface'
-          : orientation === 'vertical'
-            ? 'flex flex-col gap-0.5'
-            : 'flex flex-col',
+          : 'flex flex-col gap-0.5',
         className,
       )}
     >
@@ -100,7 +82,7 @@ export function SettingsNav({
               )}
             >
               <span className="block text-[15px] sm:text-sm font-medium leading-snug">
-                {t(item.labelKey)}
+                {t(`settings.nav.${item.id}`)}
               </span>
               {labels?.[item.id] && (
                 <span

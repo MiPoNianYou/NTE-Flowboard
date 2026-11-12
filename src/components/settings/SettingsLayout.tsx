@@ -11,8 +11,8 @@ import {
 } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import type { NotificationSettingsProps, TabType } from '../../types'
-import type { CloudSyncProps } from './CloudSyncSection'
-import { SettingsNav, type SubPage } from './SettingsNav'
+import type { CloudSyncState } from '../../hooks/useSupabaseSync'
+import { SettingsNav, NAV_ITEMS, type SubPage } from './SettingsNav'
 import { SettingsGeneral } from './SettingsGeneral'
 import { SettingsServer } from './SettingsServer'
 import { SettingsData } from './SettingsData'
@@ -23,7 +23,7 @@ import { useSettings } from '../../context/SettingsContext'
 import { useTranslation } from 'react-i18next'
 import type { RestoreDefaultsControls } from '../../utils/checklistRestoreBackup'
 
-const TAB_ORDER: SubPage[] = ['general', 'server', 'cloud', 'notifications', 'data']
+const TAB_ORDER = NAV_ITEMS.map(({ id }) => id)
 const REDUCED_MOTION = { duration: 0 }
 const MOBILE_PAGE_TRANSITION_MS = 260
 const MOBILE_PAGE_TRANSITION = {
@@ -83,7 +83,7 @@ interface SettingsLayoutProps {
   isImportError: boolean
   isImportSuccess: boolean
   isExportSuccess: boolean
-  cloudSyncProps?: CloudSyncProps
+  cloudSyncProps?: CloudSyncState
   notificationProps?: NotificationSettingsProps
   reduceMotion?: boolean
   renderHeader?: (header: MobileSettingsHeader) => ReactNode
@@ -208,26 +208,38 @@ export function SettingsLayout({
     ],
   )
 
-  const renderDesktopContent = useMemo(() => {
-    switch (desktopTab) {
-      case 'general':
-        return <SettingsGeneral isEmbedded />
-      case 'server':
-        return <SettingsServer isEmbedded />
-      case 'notifications':
-        return notificationProps ? (
-          <SettingsNotifications notification={notificationProps} isEmbedded />
-        ) : null
-      case 'cloud':
-        return cloudSyncProps ? (
-          <div className="space-y-4">
-            <CloudSyncSection {...cloudSyncProps} />
-          </div>
-        ) : null
-      case 'data':
-        return <SettingsData {...settingsDataProps} isEmbedded />
-    }
-  }, [desktopTab, cloudSyncProps, notificationProps, settingsDataProps])
+  const renderTabContent = useCallback(
+    (tab: SubPage, mobile = false) => {
+      switch (tab) {
+        case 'general':
+          return <SettingsGeneral />
+        case 'server':
+          return <SettingsServer mobile={mobile} />
+        case 'notifications':
+          return notificationProps ? (
+            <SettingsNotifications notification={notificationProps} />
+          ) : null
+        case 'cloud':
+          return cloudSyncProps ? (
+            mobile ? (
+              <CloudSyncSection {...cloudSyncProps} mobile />
+            ) : (
+              <div className="space-y-4">
+                <CloudSyncSection {...cloudSyncProps} />
+              </div>
+            )
+          ) : null
+        case 'data':
+          return <SettingsData {...settingsDataProps} mobile={mobile} />
+      }
+    },
+    [cloudSyncProps, notificationProps, settingsDataProps],
+  )
+
+  const renderDesktopContent = useMemo(
+    () => renderTabContent(desktopTab),
+    [desktopTab, renderTabContent],
+  )
 
   const renderMobileContent = useMemo(() => {
     if (mobileRoute.kind === 'navigation') {
@@ -242,28 +254,8 @@ export function SettingsLayout({
       )
     }
 
-    switch (mobileRoute.tab) {
-      case 'general':
-        return <SettingsGeneral isEmbedded />
-      case 'server':
-        return <SettingsServer isEmbedded mobile />
-      case 'notifications':
-        return notificationProps ? (
-          <SettingsNotifications notification={notificationProps} isEmbedded />
-        ) : null
-      case 'cloud':
-        return cloudSyncProps ? <CloudSyncSection {...cloudSyncProps} mobile /> : null
-      case 'data':
-        return <SettingsData {...settingsDataProps} isEmbedded mobile />
-    }
-  }, [
-    mobileRoute,
-    sidebarLabels,
-    navigateMobile,
-    cloudSyncProps,
-    notificationProps,
-    settingsDataProps,
-  ])
+    return renderTabContent(mobileRoute.tab, true)
+  }, [mobileRoute, sidebarLabels, navigateMobile, notificationProps, renderTabContent])
 
   const mobileHeader = useMemo<MobileSettingsHeader>(() => {
     if (mobileRoute.kind === 'navigation') return { title: t('settings.title') }
@@ -354,7 +346,6 @@ export function SettingsLayout({
             activeTab={desktopTab}
             onTabChange={handleDesktopTabChange}
             labels={sidebarLabels}
-            orientation="vertical"
             showNotifications={Boolean(notificationProps)}
           />
         </div>

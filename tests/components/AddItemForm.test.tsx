@@ -1,6 +1,7 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { AddItemForm } from '../../src/components/AddItemForm'
+import { renderWithTheme } from '../renderWithTheme'
 
 vi.mock('../../src/utils/tagColors', () => ({
   getTagColors: vi.fn(() => ({ text: '#EF4444', backgroundColor: '#ef444424' })),
@@ -15,7 +16,7 @@ const isFormHidden = () => {
 
 describe('AddItemForm', () => {
   it('should open the initially hidden form and focus its input', () => {
-    render(<AddItemForm tab="daily" onAdd={vi.fn()} />)
+    renderWithTheme(<AddItemForm tab="daily" onAdd={vi.fn()} />)
     expect(screen.getByText('添加新任务')).toBeInTheDocument()
     expect(isFormHidden()).toBe(true)
 
@@ -26,7 +27,7 @@ describe('AddItemForm', () => {
 
   it('should submit trimmed text, tags, and tab, then clear the form', () => {
     const onAdd = vi.fn()
-    render(<AddItemForm tab="weekly" onAdd={onAdd} />)
+    renderWithTheme(<AddItemForm tab="weekly" onAdd={onAdd} />)
     fireEvent.click(screen.getByText('添加新任务'))
     const input = screen.getByPlaceholderText('输入任务名称...')
     fireEvent.change(input, { target: { value: '  周任务  ' } })
@@ -45,7 +46,7 @@ describe('AddItemForm', () => {
 
   it('should reject blank text and keep the submit button disabled', () => {
     const onAdd = vi.fn()
-    render(<AddItemForm tab="daily" onAdd={onAdd} />)
+    renderWithTheme(<AddItemForm tab="daily" onAdd={onAdd} />)
     fireEvent.click(screen.getByText('添加新任务'))
     const input = screen.getByPlaceholderText('输入任务名称...')
     const submit = screen.getByText('添加').closest('button')!
@@ -58,7 +59,7 @@ describe('AddItemForm', () => {
   })
 
   it.each(['escape', 'cancel'])('should clear and close the form via %s', (method) => {
-    render(<AddItemForm tab="daily" onAdd={vi.fn()} />)
+    renderWithTheme(<AddItemForm tab="daily" onAdd={vi.fn()} />)
     fireEvent.click(screen.getByText('添加新任务'))
     const input = screen.getByPlaceholderText('输入任务名称...')
     fireEvent.change(input, { target: { value: '待取消' } })
@@ -72,7 +73,7 @@ describe('AddItemForm', () => {
   })
 
   it('should not close on Escape during text composition', () => {
-    render(<AddItemForm tab="daily" onAdd={vi.fn()} />)
+    renderWithTheme(<AddItemForm tab="daily" onAdd={vi.fn()} />)
     fireEvent.click(screen.getByText('添加新任务'))
     const input = screen.getByPlaceholderText('输入任务名称...')
 

@@ -1,17 +1,5 @@
-import type {
-  ChecklistData,
-  ChecklistItem,
-  ServerRegion,
-  BehaviorSettings,
-  UiPreferences,
-} from '../types'
+import type { ChecklistData, ChecklistItem, BehaviorSettings, UiPreferences } from '../types'
 import type { SupportedLocale } from '../types'
-
-export const SERVER_REGIONS: Record<ServerRegion, { label: string; description: string }> = {
-  asia: { label: '亚太服', description: 'UTC+8 (固定)' },
-  america: { label: '美服', description: 'UTC-5 (EST) / UTC-4 (EDT)' },
-  europe: { label: '欧服', description: 'UTC+1 (CET) / UTC+2 (CEST)' },
-}
 
 const defaultDailyItems: ChecklistItem[] = [
   { id: 'd4', text: '领一咖舍收益', isCompleted: false, isHidden: false, order: 1, tags: ['大亨'] },

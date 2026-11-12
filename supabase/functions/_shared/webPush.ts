@@ -2,7 +2,7 @@ import {
   buildPushPayload,
   type PushSubscription,
   type VapidKeys,
-} from 'npm:@block65/webcrypto-web-push@1.0.2'
+} from 'npm:@block65/webcrypto-web-push@2.0.0'
 import type { PushPayload, SubscriptionRow } from './types.ts'
 
 export async function sendWebPush(

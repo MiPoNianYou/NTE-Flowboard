@@ -1,4 +1,4 @@
-import { useRef, useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TabType } from '../types'
 import { migrateLegacyStorageValue } from '../utils/legacyStorageMigration'
 import {
@@ -69,43 +69,67 @@ function loadCache(): Map<TabType, HeightMap> {
   return maps
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null
-
-function saveCache(maps: Map<TabType, HeightMap>) {
-  if (saveTimer) clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    try {
-      const data: Record<string, Record<string, number>> = {}
-      for (const [tab, map] of maps) {
-        data[tab] = {}
-        for (const [id, height] of map) {
-          data[tab][id] = height
-        }
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-    } catch {
-      void 0
-    }
-  }, SAVE_DEBOUNCE)
-}
-
 interface UseItemHeightsResult {
   reportHeight: (id: string, height: number) => void
   getHeight: (id: string) => number | undefined
 }
 
 export function useItemHeights(activeTab: TabType): UseItemHeightsResult {
-  const cacheRef = useRef<Map<TabType, HeightMap>>(loadCache())
+  const cacheRef = useRef<Map<TabType, HeightMap> | null>(null)
+  if (cacheRef.current === null) cacheRef.current = loadCache()
+  const cache = cacheRef.current
+  const pendingHeightsRef = useRef(new Map<TabType, HeightMap>())
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [, forceUpdate] = useState(0)
 
-  const getMap = useCallback((tab: TabType): HeightMap => {
-    let map = cacheRef.current.get(tab)
-    if (!map) {
-      map = new Map()
-      cacheRef.current.set(tab, map)
+  const flushPendingHeights = useCallback(() => {
+    if (pendingHeightsRef.current.size === 0) return
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      const data = (raw ? parseHeights(raw) : null) ?? {}
+      for (const [tab, heights] of pendingHeightsRef.current) {
+        const tabHeights = (data[tab] ??= {})
+        for (const [id, height] of heights) {
+          tabHeights[id] = height
+        }
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      pendingHeightsRef.current.clear()
+    } catch {
+      void 0
     }
-    return map
   }, [])
+
+  const scheduleSave = useCallback(() => {
+    if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null
+      flushPendingHeights()
+    }, SAVE_DEBOUNCE)
+  }, [flushPendingHeights])
+
+  useEffect(
+    () => () => {
+      if (saveTimerRef.current !== null) {
+        clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+        flushPendingHeights()
+      }
+    },
+    [flushPendingHeights],
+  )
+
+  const getMap = useCallback(
+    (tab: TabType): HeightMap => {
+      let map = cache.get(tab)
+      if (!map) {
+        map = new Map()
+        cache.set(tab, map)
+      }
+      return map
+    },
+    [cache],
+  )
 
   const reportHeight = useCallback(
     (id: string, height: number) => {
@@ -113,11 +137,17 @@ export function useItemHeights(activeTab: TabType): UseItemHeightsResult {
       const prev = map.get(id)
       if (prev === undefined || Math.abs(prev - height) > 1) {
         map.set(id, Math.round(height))
-        saveCache(cacheRef.current)
+        let pending = pendingHeightsRef.current.get(activeTab)
+        if (!pending) {
+          pending = new Map()
+          pendingHeightsRef.current.set(activeTab, pending)
+        }
+        pending.set(id, Math.round(height))
+        scheduleSave()
         forceUpdate((n) => n + 1)
       }
     },
-    [activeTab, getMap],
+    [activeTab, getMap, scheduleSave],
   )
 
   const getHeight = useCallback(

@@ -1,7 +1,7 @@
 import type { ChecklistContentSnapshot, ChecklistData, ChecklistItem } from '../types'
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function isChecklistItemArray(value: unknown): value is ChecklistItem[] {
@@ -10,14 +10,15 @@ function isChecklistItemArray(value: unknown): value is ChecklistItem[] {
     value.every((item): item is ChecklistItem => {
       if (!isObject(item)) return false
       return (
-        (item.id === undefined || typeof item.id === 'string') &&
+        typeof item.id === 'string' &&
+        item.id.length > 0 &&
         typeof item.text === 'string' &&
         typeof item.isCompleted === 'boolean' &&
         typeof item.isHidden === 'boolean' &&
         typeof item.order === 'number' &&
-        (item.tags === undefined ||
-          (Array.isArray(item.tags) &&
-            (item.tags as unknown[]).every((tagElement) => typeof tagElement === 'string')))
+        Number.isFinite(item.order) &&
+        Array.isArray(item.tags) &&
+        item.tags.every((tag: unknown) => typeof tag === 'string')
       )
     })
   )
@@ -36,5 +37,16 @@ export function isChecklistContentSnapshot(value: unknown): value is ChecklistCo
 }
 
 export function isChecklistData(value: unknown): value is ChecklistData {
-  return isChecklistContentSnapshot(value)
+  if (!isObject(value) || !isChecklistContentSnapshot(value)) return false
+  const data = value as Record<string, unknown>
+  const settings = data.settings
+  const ui = data.uiPreferences
+  return (
+    isObject(settings) &&
+    ['asia', 'america', 'europe'].includes(settings.serverRegion as string) &&
+    typeof settings.isAutoMoveEnabled === 'boolean' &&
+    typeof settings.shouldConfirmDelete === 'boolean' &&
+    isObject(ui) &&
+    typeof ui.cloudPatchHidden === 'boolean'
+  )
 }

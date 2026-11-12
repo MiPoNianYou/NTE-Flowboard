@@ -20,10 +20,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -33,7 +33,7 @@ jobs:
         run: npm ci
 
       - name: Restore Stryker incremental result
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .artifacts/mutation/stryker-incremental.json
           key: mutation-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}
@@ -45,7 +45,7 @@ jobs:
 
       - name: Upload mutation report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mutation-report
           path: .artifacts/mutation/mutation.html

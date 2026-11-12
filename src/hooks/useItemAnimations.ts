@@ -14,13 +14,12 @@ interface ItemAnimationValues {
   initial: { opacity: number; height?: number } | false
   animate: { opacity: number; height?: number | string }
   transition: Record<string, unknown>
-  onAnimationComplete: () => void
 }
 
 interface UseItemAnimationsResult {
   handleDeleteStart: (tab: TabType, id: string) => void
   handleHideStart: (tab: TabType, id: string) => void
-  getItemAnimation: (id: string, options: { targetTab: TabType }) => ItemAnimationValues
+  getItemAnimation: (id: string) => ItemAnimationValues
 }
 
 export function useItemAnimations({
@@ -48,7 +47,7 @@ export function useItemAnimations({
 
   if (newlyAddedIds.length > 0) {
     newlyAddedIds.forEach((id) => newOrdersRef.current.add(id))
-    newIdsRef.current = newlyAddedIds
+    newIdsRef.current = [...new Set([...newIdsRef.current, ...newlyAddedIds])]
   }
 
   useEffect(() => {
@@ -57,6 +56,8 @@ export function useItemAnimations({
     if (animationTimerRef.current) clearTimeout(animationTimerRef.current)
     animationTimerRef.current = setTimeout(() => {
       ids.forEach((id) => newOrdersRef.current.delete(id))
+      newIdsRef.current = newIdsRef.current.filter((id) => !ids.includes(id))
+      animationTimerRef.current = null
     }, MS.ANIMATION_WINDOW)
     return () => {
       if (animationTimerRef.current) clearTimeout(animationTimerRef.current)
@@ -81,19 +82,15 @@ export function useItemAnimations({
     [onHide],
   )
 
-  const getItemAnimation = useCallback(
-    (id: string, { targetTab: _targetTab }: { targetTab: TabType }): ItemAnimationValues => {
-      const isNew = newOrdersRef.current.has(id)
+  const getItemAnimation = useCallback((id: string): ItemAnimationValues => {
+    const isNew = newOrdersRef.current.has(id)
 
-      const initial = isNew ? { opacity: 0, height: 0 } : false
-      const animate = { opacity: 1, height: 'auto' }
-      const transition = { ...ITEM_ENTRY }
-      const onAnimationComplete = () => {}
+    const initial = isNew ? { opacity: 0, height: 0 } : false
+    const animate = { opacity: 1, height: 'auto' }
+    const transition = { ...ITEM_ENTRY }
 
-      return { initial, animate, transition, onAnimationComplete }
-    },
-    [],
-  )
+    return { initial, animate, transition }
+  }, [])
 
   return {
     handleDeleteStart,

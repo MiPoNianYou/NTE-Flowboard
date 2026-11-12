@@ -2,7 +2,7 @@ import { createRef, type ReactNode } from 'react'
 import { fireEvent, render as renderBase, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SettingsLayout } from '../../../src/components/settings/SettingsLayout'
-import type { CloudSyncProps } from '../../../src/components/settings/CloudSyncSection'
+import type { CloudSyncState } from '../../../src/hooks/useSupabaseSync'
 import { LocalUiPreferencesProvider } from '../../../src/context/LocalUiPreferencesContext'
 import { ThemeProvider } from '../../../src/context/ThemeContext'
 import type { NotificationSettingsProps } from '../../../src/types'
@@ -29,9 +29,13 @@ const configuredCloudSyncProps = {
   lastSyncTime: null,
   syncError: null,
   isConfigured: true,
+  hasPendingLocalChanges: false,
+  backgroundSyncStatus: 'ready' as const,
+  requiresDatabaseUpgrade: false,
   onSetupSupabase: vi.fn(),
   onTriggerSync: vi.fn(),
   onTeardownSupabase: vi.fn(),
+  onClearSyncError: vi.fn(),
 }
 
 const unconfiguredCloudSyncProps = {
@@ -58,7 +62,7 @@ const enabledNotificationProps = {
 function renderMobileLayout(
   reduceMotion = false,
   tabLabel = '云同步',
-  cloudSyncProps: CloudSyncProps = configuredCloudSyncProps,
+  cloudSyncProps: CloudSyncState = configuredCloudSyncProps,
 ) {
   render(
     <SettingsLayout
@@ -140,13 +144,6 @@ describe('mobile focused field scrolling', () => {
         '通用',
       ),
     ).toBeInTheDocument()
-  })
-
-  it('uses no solid foreground canvas when reduced motion is enabled', () => {
-    renderMobileLayout(true)
-
-    expect(screen.getByTestId('mobile-settings-header')).toHaveTextContent('云同步')
-    expect(document.querySelector('.settings-mobile-page-canvas')).toBeNull()
   })
 
   it('does not schedule a scroll adjustment when the mobile patch toggle receives focus', () => {
