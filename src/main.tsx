@@ -1,14 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import i18n from './i18n'
+import i18n from './shared/i18n/index'
 import './index.css'
-import App from './App'
-import { LocalUiPreferencesProvider } from './context/LocalUiPreferencesContext'
-import { ThemeProvider } from './context/ThemeContext'
-import { registerAppServiceWorker } from './utils/appServiceWorker'
-import { getEffectiveLocale } from './utils/localUiPreferences'
+import App from './app/App'
+import { LocalUiPreferencesProvider } from './shared/context/LocalUiPreferencesContext'
+import { ThemeProvider } from './shared/context/ThemeContext'
+import { registerAppServiceWorker } from './shared/platform/appServiceWorker'
+import { getEffectiveLocale } from './shared/platform/storage/localUiPreferences'
+import { purgeRetiredStorageData } from './shared/platform/storage/purgeRetiredStorageData'
 
+purgeRetiredStorageData()
 const initialLocale = getEffectiveLocale()
+void i18n.changeLanguage(initialLocale)
 document.documentElement.lang = initialLocale
 document
   .querySelector('meta[name="description"]')

@@ -22,15 +22,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Restore Stryker incremental result
         uses: actions/cache@v6
@@ -41,7 +44,7 @@ jobs:
             mutation-${{ runner.os }}-${{ github.ref_name }}-
 
       - name: Run mutation tests
-        run: npm run test:mutation
+        run: pnpm run test:mutation
 
       - name: Upload mutation report
         if: always()

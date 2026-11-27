@@ -1,13 +1,13 @@
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { ChecklistData } from '../../src/types'
+import type { ChecklistData } from '../../src/shared/data/checklistData'
 import {
   pullData,
   pushData,
   resetClient,
   validateConfig,
-  type SupabaseConfig,
-} from '../../src/utils/supabase'
+} from '../../src/features/cloud-synchronization/supabaseRemoteAdapter'
+import type { SupabaseConfig } from '../../src/features/cloud-synchronization/cloudSyncContracts'
 
 const projectUrl = process.env.SUPABASE_TEST_URL
 const publishableKey = process.env.SUPABASE_TEST_PUBLISHABLE_KEY

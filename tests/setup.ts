@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { LOCAL_UI_PREFERENCES_STORAGE_KEY } from '../src/utils/localUiPreferences'
-import i18n from '../src/i18n'
+import { LOCAL_UI_PREFERENCES_STORAGE_KEY } from '../src/shared/platform/storage/localUiPreferences'
+import i18n from '../src/shared/i18n/index'
 
 class MockResizeObserver {
   callback: ResizeObserverCallback

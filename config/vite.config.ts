@@ -52,6 +52,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
+      pool: 'vmThreads',
       globals: true,
       include: ['tests/**/*.test.{ts,tsx}'],
       exclude: ['tests/integration/**/*.real.test.ts'],

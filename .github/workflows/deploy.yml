@@ -1,67 +1,284 @@
 name: Deploy to GitHub Pages
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('nte-flowboard-pr-{0}', github.event.pull_request.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  coverage:
+    name: Unit tests and coverage
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
-      - name: Format check
-        run: npm run format:check
+      - name: Classify pull request unit test scope
+        id: unit-test-scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -uo pipefail
 
-      - name: Test
-        run: npm run test:coverage
+          full() {
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          }
+
+          base_sha="${BASE_SHA:-}"
+          if [[ -z "$base_sha" ]] || ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+            full
+            exit 0
+          fi
+
+          changed_files="$RUNNER_TEMP/changed-files"
+          if ! git diff --no-renames --name-status "$base_sha...HEAD" > "$changed_files"; then
+            full
+            exit 0
+          fi
+
+          if [[ ! -s "$changed_files" ]]; then
+            full
+            exit 0
+          fi
+
+          run_affected=false
+          run_full=false
+          while IFS= read -r entry; do
+            status="${entry%%$'\t'*}"
+            path="${entry#*$'\t'}"
+            if [[ "$entry" != *$'\t'* ]] || [[ "$status" != M ]]; then
+              run_full=true
+              break
+            fi
+
+            case "$path" in
+              package.json|*/package.json|pnpm-lock.yaml|*/pnpm-lock.yaml|pnpm-workspace.yaml|tsconfig*.json|*/tsconfig*.json|vite.config.*|vitest.config.*|eslint.config.*|.prettier*|config/*|.github/workflows/*|tests/setup*.ts|tests/setup*.tsx|src/app/App.tsx|src/main.tsx|src/shared/platform/appServiceWorker.ts|public/*)
+                run_full=true
+                break
+                ;;
+              src/*|tests/*)
+                run_affected=true
+                ;;
+              docs/*|*.md|LICENSE*)
+                ;;
+              *)
+                run_full=true
+                break
+                ;;
+            esac
+          done < "$changed_files"
+
+          if [[ "$run_full" == true ]]; then
+            full
+          elif [[ "$run_affected" == true ]]; then
+            echo "mode=affected" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run full coverage suite
+        if: github.event_name != 'pull_request'
+        run: pnpm run test:coverage
+
+      - name: Run full unit suite for guarded changes
+        if: github.event_name == 'pull_request' && steps.unit-test-scope.outputs.mode == 'full'
+        run: pnpm run test
+
+      - name: Run affected unit tests
+        if: github.event_name == 'pull_request' && steps.unit-test-scope.outputs.mode == 'affected'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/affected-tests.json"
+          affected_status=0
+          pnpm exec vitest run --config config/vite.config.ts --changed "$BASE_SHA" \
+            --reporter=default --reporter=json --outputFile.json="$report" || affected_status=$?
+          if node -e '
+            const { readFileSync } = require("node:fs")
+            const { testResults } = JSON.parse(readFileSync(process.argv[1], "utf8"))
+            process.exitCode = Array.isArray(testResults) && testResults.length > 0 ? 0 : 1
+          ' "$report" 2>/dev/null; then
+            exit "$affected_status"
+          fi
+          echo "Unable to verify affected test selection. Running the full unit suite."
+          pnpm run test
+
+      - name: Skip unit tests for documentation-only changes
+        if: github.event_name == 'pull_request' && steps.unit-test-scope.outputs.mode == 'none'
+        run: echo "No unit tests are needed for documentation-only changes."
+
+  browser:
+    name: Chromium browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Install browser for UI tests
-        run: npx playwright install --with-deps chromium chromium-headless-shell
+        run: pnpm exec playwright install --with-deps chromium chromium-headless-shell
 
       - name: Test browser behavior
-        run: npm run test:browser -- --project=chromium
+        run: pnpm run test:browser --project=chromium
+
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm run format:check
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm run lint
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check application and tests
+        run: pnpm run typecheck
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: npm run build
+        run: pnpm exec vite build --config config/vite.config.ts
         env:
-          VITE_NOTIFICATION_ENABLED: ${{ vars.VITE_NOTIFICATION_ENABLED }}
-          VITE_NOTIFICATION_SUPABASE_URL: ${{ vars.VITE_NOTIFICATION_SUPABASE_URL }}
-          VITE_NOTIFICATION_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_NOTIFICATION_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_NOTIFICATION_VAPID_PUBLIC_KEY: ${{ vars.VITE_NOTIFICATION_VAPID_PUBLIC_KEY }}
+          VITE_NOTIFICATION_ENABLED: ${{ github.event_name == 'pull_request' && 'false' || vars.VITE_NOTIFICATION_ENABLED }}
+          VITE_NOTIFICATION_SUPABASE_URL: ${{ (github.event_name != 'pull_request' && vars.VITE_NOTIFICATION_SUPABASE_URL) || '' }}
+          VITE_NOTIFICATION_SUPABASE_PUBLISHABLE_KEY: ${{ (github.event_name != 'pull_request' && secrets.VITE_NOTIFICATION_SUPABASE_PUBLISHABLE_KEY) || '' }}
+          VITE_NOTIFICATION_VAPID_PUBLIC_KEY: ${{ (github.event_name != 'pull_request' && vars.VITE_NOTIFICATION_VAPID_PUBLIC_KEY) || '' }}
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs:
+      - coverage
+      - browser
+      - format
+      - lint
+      - typecheck
+      - build
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

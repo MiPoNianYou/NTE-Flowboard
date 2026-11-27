@@ -1,46 +1,30 @@
-# Dependencies
+# Deps
 node_modules/
 
-# Generated output
-dist/
-.artifacts/
+# Env
+.env*
 
-# Temporary files
-*.tmp
-*.temp
-*.local
-
-# Tool caches
-.vite/
-.eslintcache
-*.tsbuildinfo
-supabase/.temp/
-
-# Logs
-*.log
-npm-debug.log*
-
-# Environment variables
-.env
-.env.local
-.env.*.local
-
-# Editors
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS files
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Local project and agent files
+# Local
+AGENTS.md
+GLOSSARY.md
 .agents/
 .codex/
 docs/
-AGENTS.md
-CONTEXT.md
-DESIGN.md
+
+# Build
+.artifacts/
+dist/
+
+# Cache
+.eslintcache
+.vite/
+.vitest/
+*.tsbuildinfo
+
+# Temp
+*.local
+*.temp
+*.tmp
+
+# Logs
+*.log

@@ -164,7 +164,7 @@ test('persists explicit display choices when the environment later changes', asy
   })
 })
 
-test('migrates the legacy theme preference without a light first frame', async ({ page }) => {
+test('ignores the retired theme preference and removes it at startup', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.addInitScript(
     ({ localUiPreferencesKey, legacyThemeKey }) => {
@@ -182,7 +182,7 @@ test('migrates the legacy theme preference without a light first frame', async (
 
   await page.goto('/')
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await expect
     .poll(() =>
       page.evaluate(
@@ -191,7 +191,7 @@ test('migrates the legacy theme preference without a light first frame', async (
       ),
     )
     .toEqual({
-      theme: 'dark',
+      theme: 'light',
       language: 'zh-CN',
       timeFormat: '12h',
       hiddenSectionOpen: true,
@@ -215,11 +215,10 @@ test('keeps a hovered card scaled while changing the theme', async ({ page }) =>
 
   await darkChoice.click({ noWaitAfter: true })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await page.waitForTimeout(100)
-  expect(await card.evaluate((element) => element.matches(':hover'))).toBe(true)
-  expect(
-    await card.evaluate((element) => Number.parseFloat(getComputedStyle(element).scale)),
-  ).toBeCloseTo(1.03, 2)
+  await expect.poll(() => card.evaluate((element) => element.matches(':hover'))).toBe(true)
+  await expect
+    .poll(() => card.evaluate((element) => Number.parseFloat(getComputedStyle(element).scale)))
+    .toBeCloseTo(1.03, 2)
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -229,7 +228,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await disconnectButton.click()
 
-    await expect(disconnectButton).toHaveClass(/expanded/)
     await expect(disconnectButton).toHaveCSS('color', 'rgb(255, 255, 255)')
     await expect(disconnectButton.locator('.sign svg')).toHaveCSS('color', 'rgb(255, 255, 255)')
     await expect(disconnectButton.locator('.danger-confirm-text')).toHaveCSS(

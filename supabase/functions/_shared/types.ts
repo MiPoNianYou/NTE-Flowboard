@@ -1,4 +1,6 @@
-export type Cycle = 'daily' | 'weekly' | 'monthly'
+import type { NotificationCycle } from './cycles.ts'
+
+export type Cycle = NotificationCycle
 export type Region = 'asia' | 'america' | 'europe'
 export type Locale = 'zh-CN' | 'en-US'
 export type NotificationType = 'before-reset' | 'reset' | 'test'

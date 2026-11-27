@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NOTIFICATION_CYCLES } from '../../supabase/functions/_shared/cycles'
 import {
   getNotificationDeliveryKey,
   getScheduledNotifications,
@@ -36,6 +37,10 @@ function createSubscription(overrides: Partial<SubscriptionRow> = {}): Subscript
 }
 
 describe('notification schedule', () => {
+  it('uses the shared notification cycle order', () => {
+    expect(NOTIFICATION_CYCLES).toEqual(['daily', 'weekly', 'monthly'])
+  })
+
   it('combines incomplete daily and weekly cycles at the shared reminder time', () => {
     const notifications = getScheduledNotifications(
       createSubscription(),

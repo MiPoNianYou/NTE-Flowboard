@@ -1,7 +1,6 @@
-import { getResetSchedule } from '../../../src/utils/resetCalendar.ts'
+import { getResetSchedule } from '../../../src/shared/time/resetCalendar.ts'
+import { NOTIFICATION_CYCLES } from './cycles.ts'
 import type { Cycle, NotificationType, SubscriptionRow } from './types.ts'
-
-const CYCLES: Cycle[] = ['daily', 'weekly', 'monthly']
 
 export interface ScheduledNotification {
   type: Exclude<NotificationType, 'test'>
@@ -23,7 +22,7 @@ export function getNotificationDeliveryKey(
 
 export function reconcileCycleUpdates(subscription: SubscriptionRow, now: Date) {
   const updates: Record<string, number | string> = {}
-  for (const cycle of CYCLES) {
+  for (const cycle of NOTIFICATION_CYCLES) {
     const expected = getResetSchedule(cycle, subscription.server_region, now).previousResetAt
     const stored = new Date(subscription[`${cycle}_cycle_started_at`])
     if (stored.getTime() === expected.getTime()) continue
@@ -42,7 +41,7 @@ export function getScheduledNotifications(
 ): ScheduledNotification[] {
   const notifications: ScheduledNotification[] = []
   if (subscription.reset_enabled) {
-    const schedules = CYCLES.map(
+    const schedules = NOTIFICATION_CYCLES.map(
       (cycle) => [cycle, getResetSchedule(cycle, subscription.server_region, now)] as const,
     )
     const createdAt = new Date(subscription.created_at).getTime()
@@ -79,7 +78,7 @@ export function getScheduledNotifications(
 
   if (subscription.before_reset_enabled) {
     const groups = new Map<number, Cycle[]>()
-    for (const cycle of CYCLES) {
+    for (const cycle of NOTIFICATION_CYCLES) {
       if (subscription[`${cycle}_incomplete`] <= 0) continue
       const schedule = getResetSchedule(cycle, subscription.server_region, now)
       const scheduledFor = new Date(
@@ -123,7 +122,7 @@ function createNotification(
   cycleScheduledAt: Partial<Record<Cycle, Date>>,
 ): ScheduledNotification {
   const normalizedCycles = [...cycles].sort(
-    (left, right) => CYCLES.indexOf(left) - CYCLES.indexOf(right),
+    (left, right) => NOTIFICATION_CYCLES.indexOf(left) - NOTIFICATION_CYCLES.indexOf(right),
   )
   return {
     type,

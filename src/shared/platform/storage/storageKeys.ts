@@ -1,0 +1,5 @@
+export const CHECKLIST_STORAGE_KEY = 'flowboard-checklist'
+export const RESTORE_BACKUP_STORAGE_KEY = 'flowboard-restore-backup'
+export const LOCAL_UI_PREFERENCES_STORAGE_KEY = 'flowboard-display-preferences'
+export const TAG_COLORS_STORAGE_KEY = 'flowboard-tag-colors'
+export const ITEM_HEIGHTS_STORAGE_KEY = 'flowboard-item-heights'
