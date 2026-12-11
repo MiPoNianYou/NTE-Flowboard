@@ -5,6 +5,10 @@
 <h1 align="center">NTE Flowboard</h1>
 
 <p align="center">
+  <a href="https://github.com/zzstar101/awesome-nte"><img src="https://raw.githubusercontent.com/zzstar101/awesome-nte/main/assets/badge-listed.svg" alt="Listed in Awesome NTE" /></a>
+</p>
+
+<p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/README-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-6E738D?style=for-the-badge&amp;labelColor=363A4F" alt="Switch to Simplified Chinese README" /></a>
   <img src="https://img.shields.io/badge/README-English-F5A97F?style=for-the-badge&amp;labelColor=363A4F" alt="English (current README)" />
 </p>

@@ -53,7 +53,7 @@ export function HiddenSection({
     onFrameEnter,
     onContentExit,
     onFrameExit,
-  } = useHiddenSectionAnimation(isVisible)
+  } = useHiddenSectionAnimation(isVisible, activeTab)
   const { handleDelete, isPending } = usePendingDelete(
     shouldConfirmDelete,
     useCallback((id: string) => onDelete(activeTab, id), [onDelete, activeTab]),
